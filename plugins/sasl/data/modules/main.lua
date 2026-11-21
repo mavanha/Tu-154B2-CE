@@ -123,15 +123,17 @@ components = {
 
 	
 	--creator_script {}, -- script for converting custom DataRef file to creator code.
-	dataref_creator_1 {}, -- main datarefs. controls and indicatios
-	dataref_creator_2 {}, -- internal datarefs
-	dataref_creator_3 {}, -- failures datarefs
+	dataref_creator_1 { visible = false }, -- main datarefs. controls and indicatios
+	dataref_creator_2 { visible = false }, -- internal datarefs
+	dataref_creator_3 { visible = false }, -- failures datarefs
+	xtlua_host { visible = false }, -- migrated XTLua scripts running natively in SASL LuaJIT
 	
-	save_state {}, -- safe current state
+	save_state { visible = false }, -- safe current state
 	
-	time_logic {},
-	flap_aero {},
-	transsonic {},
+	time_logic { visible = false },
+	perf_scheduler { visible = false },
+	flap_aero { visible = false },
+	transsonic { visible = false },
 	
 	-- KLN90 {
 			-- --position = { 0, 0, 2048, 2048 } 
@@ -142,22 +144,22 @@ components = {
 	main_panel { -- panel for simulated 2D gauges
 		position = {0, 0, 2048, 2048},
 	}, 
-	overhead {},
-	animation {},
-	electric_system{},
-	lights_system{},
-	apu_system {},
-	engines_system {},
-	fuel_system {},
-	hydro_system {},
-	kskv {},
-	start_system {},
-	controls {},
-	fire_system {},
-	antiice{},
-	msrp {},
-	brake_system {},
-	sounds {},
+	overhead { visible = false },
+	animation { visible = false },
+	electric_system { visible = false },
+	lights_system { visible = false },
+	apu_system { visible = false },
+	engines_system { visible = false },
+	fuel_system { visible = false },
+	hydro_system { visible = false },
+	kskv { visible = false },
+	start_system { visible = false },
+	controls { visible = false },
+	fire_system { visible = false },
+	antiice { visible = false },
+	msrp { visible = false },
+	brake_system { visible = false },
+	sounds { visible = false },
 	panels_2d {},
 	--camera_shake {},
 

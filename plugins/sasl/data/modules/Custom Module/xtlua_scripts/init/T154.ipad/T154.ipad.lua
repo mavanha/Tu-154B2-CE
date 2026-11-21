@@ -286,6 +286,7 @@ local alt_feet = 0
 efb_fc_taxi = 500
 efb_fc_nav_res = 2000
 efb_battery_q = math.random(30,100)
+efb_timer_start = 0
 efb_power_mode = 2
 qfe_qnh = 1013
 qfe_elev = 0

@@ -154,6 +154,8 @@ local panel_numbers = "0"
 
 
 
+local file_created = false
+
 local function createFileName()
 
 	local date_ten = get(msrp_date_ten)
@@ -169,20 +171,38 @@ local function createFileName()
 	panel_numbers = date_ten .. date_one .."_".. month_ten .. month_one .."_".. year_ten .. year_one .."_".. route_hun .. route_ten .. route_one
 	
 	filename = path .."/black_box/".. panel_numbers .. ".bbox"
+	file_created = false
 	
 
 
+end
+
+local pending_rows = {}
+local pending_count = 0
+local FLUSH_ROWS = 15
+
+local function flush_msrp_buffer()
+	if pending_count == 0 then return end
+	local f = io.open(filename, "a")
+	if f then
+		f:write(table.concat(pending_rows))
+		f:close()
+	end
+	pending_rows = {}
+	pending_count = 0
 end
 
 createFileName()
 
 function create_file()
 	-- this function creates new file with new name and stores it for further work
+	if file_created then return true end
 
 	local savefile = io.open(filename, "r")
 	
 	if savefile then -- if file already exist - exit function and don't touch it
 		savefile:close()
+		file_created = true
 		return true
 	else
 		savefile = io.open(filename, "w") -- start new file
@@ -484,6 +504,7 @@ function create_file()
 
 		--savefile:write("\n\n")
 		savefile:close()
+		file_created = true
 		return true
 	else
 		--print("error saving file. check if there is \"black_box\" folder here: "..panelDir.. " and permissions for it")
@@ -493,8 +514,18 @@ function create_file()
 	
 end
 
-function write_file() -- write parameters to file
-	local savefile = io.open(filename, "a")
+function write_file() -- write parameters to file (buffered to avoid 1 Hz disk I/O stutters)
+	local parts = {}
+	local n = 0
+	local savefile = {
+		write = function(_, ...)
+			for i = 1, select("#", ...) do
+				n = n + 1
+				parts[n] = tostring(select(i, ...))
+			end
+		end,
+		close = function() end
+	}
 	if savefile then
 		
 		savefile:write("9\t") -- recorded data
@@ -723,6 +754,11 @@ function write_file() -- write parameters to file
 		
 		--savefile:write("\n")
 		savefile:close()
+		pending_count = pending_count + 1
+		pending_rows[pending_count] = table.concat(parts)
+		if pending_count >= FLUSH_ROWS then
+			flush_msrp_buffer()
+		end
 		return true
 	else
 		print("cannot write into file")
@@ -752,6 +788,7 @@ function update()
 			write_file()
 			set(msrp_recording, 1)
 		else
+			flush_msrp_buffer()
 			createFileName()
 			set(msrp_recording, 0)
 		end
@@ -777,6 +814,10 @@ function update()
 	
 
 
+end
+
+function onModuleDone()
+	flush_msrp_buffer()
 end
 
 

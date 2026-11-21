@@ -945,473 +945,503 @@ end
 
 
 
-function new_lights()
+local _get = XLuaGetNumber
+local _set = XLuaSetNumber
+local _min = math.min
+local _env_funcs = rawget(getfenv(1), "functions")
+local _dref_passed = _env_funcs["simDR_passed"].dref
+local _dref_lamp_test_eng = _env_funcs["simDR_lamp_test_eng"].dref
+local _dref_fuel_2500_src = _env_funcs["simDR_fuel_2500"].dref
+local _dref_ofuel_2500_src = _env_funcs["simDR_ofuel_less_2500"].dref
+local _dref_fuel_2500_dst = _env_funcs["fuel_2500"].dref
+local _dref_fire_switch_dst = _env_funcs["fire_switch"].dref
+local _cur_fuel_2500 = -1
+local _cur_fire_switch = -1
+local _factors = { 1, 1, 1, 1 }
 
+local _pair_defs = {
+    {"simDR_ahz_flag_L", "ahz_flag_L", 4},
+    {"simDR_ahz_flag_R", "ahz_flag_R", 4},
+    {"simDR_ppn13_cap", "ppn13_cap_anim", 3},
+    {"simDR_oil_qty_cap", "oil_qty_cap_anim", 2},
+    {"simDR_refuel_panel_cap", "refuel_panel_cap", 2},
+    {"simDR_sard_cap1", "sard_cap1", 2},
+    {"simDR_sard_cap2", "sard_cap2", 2},
+    {"simDR_sard_dbl_cap", "sard_dbl_cap", 2},
+    {"simDR_heat_close_cap", "heat_close_cap", 2},
+    {"simDR_eject", "eject", 2},
+    {"simDR_sbk1", "sbk1", 2},
+    {"simDR_sbk2", "sbk2", 2},
+    {"simDR_parking_brake", "parking_brake", 2},
+    {"simDR_slat_man_cap", "slat_man_cap", 2},
+    {"simDR_stp_test_cap", "stp_test_cap", 3},
+    {"simDR_flaps_power_cap", "flaps_power_cap", 2},
+    {"simDR_busters_cap", "busters_cap", 2},
+    {"simDR_eng_light_angle2", "eng_light_angle2", 2},
+    {"simDR_flaps_sel_cap", "flaps_sel_cap", 2},
+    {"simDR_gears_retr_lock_cap", "gears_retr_lock_cap", 2},
+    {"simDR_gears_ext_3GS_cap", "gears_ext_3GS_cap", 2},
+    {"simDR_stab_man_cap", "stab_man_cap", 2},
+    {"simDR_contr_force_cap", "contr_force_cap", 2},
+    {"simDR_bkk_contr_cap", "bkk_contr_cap", 2},
+    {"simDR_bkk_on_cap", "bkk_on_cap", 2},
+    {"simDR_sau_stu_cap", "sau_stu_cap", 2},
+    {"simDR_pkp_left_cap", "pkp_left_cap", 2},
+    {"simDR_pkp_right_cap", "pkp_right_cap", 2},
+    {"simDR_mgv_contr_cap", "mgv_contr_cap", 2},
+    {"simDR_absu_speed_off_cap", "absu_speed_off_cap", 2},
+    {"simDR_absu_smooth_on_cap", "absu_smooth_on_cap", 2},
+    {"simDR_absu_arrest_cap", "absu_arrest_cap", 2},
+    {"simDR_emerg_elev_trimm_cap", "emerg_elev_trimm_cap", 2},
+    {"simDR_absu_speed_prepare_cap", "absu_speed_prepare_cap", 2},
+    {"simDR_landing_light_off_cap", "landing_light_off_cap", 2},
+    {"simDR_srd_buzzer_cap", "srd_buzzer_cap", 2},
+    {"simDR_fuel_buzzer_cap", "fuel_buzzer_cap", 2},
+    {"simDR_emerg_inv115_cap", "emerg_inv115_cap", 2},
+    {"simDR_pts250_mode_cap", "pts250_mode_cap", 2},
+    {"simDR_pts250_on_cap", "pts250_on_cap", 2},
+    {"simDR_fuel_porc_cap", "fuel_porc_cap", 2},
+    {"simDR_fuel_trans_cap", "fuel_trans_cap", 2},
+    {"simDR_fuel_flow_on_cap", "fuel_flow_on_cap", 2},
+    {"simDR_fire_valve_1_cap", "fire_valve_1_cap", 2},
+    {"simDR_fire_valve_2_cap", "fire_valve_2_cap", 2},
+    {"simDR_fire_valve_3_cap", "fire_valve_3_cap", 2},
+    {"simDR_apu_fire_crane_cap", "apu_fire_crane_cap", 2},
+    {"simDR_connect2to1_cap", "connect2to1_cap", 2},
+    {"simDR_psvp_left_on_cap", "psvp_left_on_cap", 2},
+    {"simDR_psvp_right_on_cap", "psvp_right_on_cap", 2},
+    {"simDR_emerg_decompress_cap", "emerg_decompress_cap", 2},
+    {"simDR_starter_cap", "starter_cap", 2},
+    {"simDR_sard_disable_cap", "sard_disable_cap", 2},
+    {"simDR_hydro_circuit_auto_man_cap", "hydro_circuit_auto_man_cap", 2},
+    {"simDR_hydro_long_control_cap", "hydro_long_control_cap", 2},
+    {"simDR_gen_3_bus_auto_cap", "gen_3_bus_auto_cap", 2},
+    {"simDR_gen_2_bus_auto_cap", "gen_2_bus_auto_cap", 2},
+    {"simDR_gen_1_bus_auto_cap", "gen_1_bus_auto_cap", 2},
+    {"simDR_transponder_emerg_cap", "transponder_emerg_cap", 2},
+    {"simDR_elev_trimm_2_pk_cap", "elev_trimm_2_pk_cap", 2},
+    {"simDR_elev_trimm_1_pk_cap", "elev_trimm_1_pk_cap", 2},
+    {"simDR_rt12_1_dis_cap", "rt12_1_dis_cap", 2},
+    {"simDR_rt12_2_dis_cap", "rt12_2_dis_cap", 2},
+    {"simDR_rt12_3_dis_cap", "rt12_3_dis_cap", 2},
+    {"simDR_vu_res_test_cap", "vu_res_test_cap", 2},
+    {"simDR_nosewheel_turn_cap", "nosewheel_turn_cap", 2},
+    {"simDR_wpt_lamp", "wpt_lamp", 1},
+    {"simDR_msg_lamp", "msg_lamp", 1},
+    {"simDR_trim_p_light", "trim_p_light", 1},
+    {"simDR_trim_r_light", "trim_r_light", 1},
+    {"simDR_trim_c_light", "trim_c_light", 1},
+    {"simDR_toga", "toga", 1},
+    {"simDR_decision_height", "decision_height", 1},
+    {"simDR_roll_right_high", "roll_right_high", 1},
+    {"simDR_pull_up", "pull_up", 1},
+    {"simDR_wrong_trimm", "wrong_trimm", 1},
+    {"simDR_controll_roll", "controll_roll", 1},
+    {"simDR_controll_pitch", "controll_pitch", 1},
+    {"simDR_yoke_sign", "yoke_sign", 1},
+    {"simDR_triangle", "triangle", 1},
+    {"simDR_controll_thrust", "controll_thrust", 1},
+    {"simDR_course_lim", "course_lim", 1},
+    {"simDR_gs_lim", "gs_lim", 1},
+    {"simDR_fire", "fire", 1},
+    {"simDR_damper_course", "damper_course", 1},
+    {"simDR_damper_roll", "damper_roll", 1},
+    {"simDR_damper_pitch", "damper_pitch", 1},
+    {"simDR_pitch_control_fail", "pitch_control_fail", 1},
+    {"simDR_roll_control_fail", "roll_control_fail", 1},
+    {"simDR_no_reserve_c", "no_reserve_c", 1},
+    {"simDR_no_reserve_g", "no_reserve_g", 1},
+    {"simDR_ga_main_fail", "ga_main_fail", 1},
+    {"simDR_ga_reserve_fail", "ga_reserve_fail", 1},
+    {"simDR_gs_low", "gs_low", 1},
+    {"simDR_srpbz_fail", "srpbz_fail", 1},
+    {"simDR_warning_terrain", "warning_terrain", 1},
+    {"simDR_azimuth_autonom", "azimuth_autonom", 1},
+    {"simDR_change_ch_o", "change_ch_o", 1},
+    {"simDR_diss_memory", "diss_memory", 1},
+    {"simDR_correct_on", "correct_on", 1},
+    {"simDR_dist_autonom", "dist_autonom", 1},
+    {"simDR_nvu_vor_automat", "nvu_vor_automat", 1},
+    {"simDR_mgv_control_fail", "mgv_control_fail", 1},
+    {"simDR_nvu_fail", "nvu_fail", 1},
+    {"simDR_stuard_call", "stuard_call", 1},
+    {"simDR_cockpit_p_low", "cockpit_p_low", 1},
+    {"simDR_fp_eng_fail_1", "fp_eng_fail_1", 1},
+    {"simDR_fp_reverse_1", "fp_reverse_1", 1},
+    {"simDR_fp_eng_fail_2", "fp_eng_fail_2", 1},
+    {"simDR_fp_eng_fail_3", "fp_eng_fail_3", 1},
+    {"simDR_fp_reverse_3", "fp_reverse_3", 1},
+    {"simDR_flaps_1_valve", "flaps_1_valve", 1},
+    {"simDR_flaps_2_valve", "flaps_2_valve", 1},
+    {"simDR_spoilers_mid_left", "spoilers_mid_left", 1},
+    {"simDR_spoilers_inn_left", "spoilers_inn_left", 1},
+    {"simDR_spoilers_inn_right", "spoilers_inn_right", 1},
+    {"simDR_spoilers_mid_right", "spoilers_mid_right", 1},
+    {"simDR_flaps_unsync", "flaps_unsync", 1},
+    {"simDR_slats_unsync", "slats_unsync", 1},
+    {"simDR_gears_green_left", "gears_green_left", 1},
+    {"simDR_gears_green_front", "gears_green_front", 1},
+    {"simDR_gears_green_right", "gears_green_right", 1},
+    {"simDR_gears_red_left", "gears_red_left", 1},
+    {"simDR_gears_red_front", "gears_red_front", 1},
+    {"simDR_gears_red_right", "gears_red_right", 1},
+    {"simDR_gears_not_ext", "gears_not_ext", 1},
+    {"simDR_alpha_high", "alpha_high", 1},
+    {"simDR_g_force_high", "g_force_high", 1},
+    {"simDR_fuel_flow_from_4", "fuel_flow_from_4", 1},
+    {"simDR_fuel_flow_from_2", "fuel_flow_from_2", 1},
+    {"simDR_fuel_porc_reserv", "fuel_porc_reserv", 1},
+    {"simDR_fuel_flow_from_3", "fuel_flow_from_3", 1},
+    {"simDR_light_fuel_pump_right_2_fail", "fuel_tank2_right_fail", 1},
+    {"simDR_light_fuel_pump_left_2_fail", "fuel_tank2_left_fail", 1},
+    {"simDR_light_fuel_pump_left_3_fail", "fuel_tank3_left_fail", 1},
+    {"simDR_light_fuel_pump_right_3_fail", "fuel_tank3_right_fail", 1},
+    {"simDR_fuel_reserv_trans_left", "fuel_reserv_trans_left", 1},
+    {"simDR_fuel_reserv_trans_right", "fuel_reserv_trans_right", 1},
+    {"simDR_msrp_mars", "msrp_mars", 1},
+    {"simDR_msrp_up2", "msrp_up2", 1},
+    {"simDR_msrp_mlp_aux", "msrp_mlp_aux", 1},
+    {"simDR_msrp_mlp_main", "msrp_mlp_main", 1},
+    {"simDR_antiice_wings", "antiice_wings", 1},
+    {"simDR_antiice_eng_3", "antiice_eng_3", 1},
+    {"simDR_antiice_eng_2", "antiice_eng_2", 1},
+    {"simDR_antiice_slats", "antiice_slats", 1},
+    {"simDR_antiice_eng_1", "antiice_eng_1", 1},
+    {"simDR_vd15_lamp", "vd15_lamp", 1},
+    {"simDR_absu_work", "absu_work", 1},
+    {"simDR_tks_main_fail", "tks_main_fail", 1},
+    {"simDR_auasp_lamp", "auasp_lamp", 1},
+    {"simDR_exit_lamp", "exit_lamp", 1},
+    {"simDR_pnp_rsbn_left", "pnp_rsbn_left", 1},
+    {"simDR_pnp_sp_left", "pnp_sp_left", 1},
+    {"simDR_pnp_vor_left", "pnp_vor_left", 1},
+    {"simDR_pnp_nv_left", "pnp_nv_left", 1},
+    {"simDR_pnp_nv_right", "pnp_nv_right", 1},
+    {"simDR_pnp_vor_right", "pnp_vor_right", 1},
+    {"simDR_pnp_sp_right", "pnp_sp_right", 1},
+    {"simDR_pnp_rsbn_right", "pnp_rsbn_right", 1},
+    {"simDR_sp50_c1", "sp50_c1", 1},
+    {"simDR_sp50_g1", "sp50_g1", 1},
+    {"simDR_sp50_g2", "sp50_g2", 1},
+    {"simDR_sp50_c2", "sp50_c2", 1},
+    {"simDR_transponder_green", "transponder_green", 1},
+    {"simDR_dme_km_left", "dme_km_left", 1},
+    {"simDR_dme_mile_left", "dme_mile_left", 1},
+    {"simDR_dme_km_right", "dme_km_right", 1},
+    {"simDR_dme_mile_right", "dme_mile_right", 1},
+    {"simDR_oil_meter_1", "oil_meter_1", 1},
+    {"simDR_oil_meter_2", "oil_meter_2", 1},
+    {"simDR_oil_meter_3", "oil_meter_3", 1},
+    {"simDR_marker_2", "marker_2", 1},
+    {"simDR_marker_3", "marker_3", 1},
+    {"simDR_marker_1", "marker_1", 1},
+    {"simDR_stab_m", "stab_m", 1},
+    {"simDR_vor_lamp", "vor_lamp", 1},
+    {"simDR_stab_v", "stab_v", 1},
+    {"simDR_nvu_lamp", "nvu_lamp", 1},
+    {"simDR_stab_h", "stab_h", 1},
+    {"simDR_stab_roll", "stab_roll", 1},
+    {"simDR_stab_pitch", "stab_pitch", 1},
+    {"simDR_zk_lamp", "zk_lamp", 1},
+    {"simDR_thrust_automat", "thrust_automat", 1},
+    {"simDR_course", "course", 1},
+    {"simDR_glideslope", "glideslope", 1},
+    {"simDR_no_ag_controll", "no_ag_controll", 1},
+    {"simDR_sns_lamp", "sns_lamp", 1},
+    {"simDR_speed_high", "speed_high", 1},
+    {"simDR_check_alt_left", "check_alt_left", 1},
+    {"simDR_check_alt_right", "check_alt_right", 1},
+    {"simDR_sso_connect", "sso_connect", 1},
+    {"simDR_ofuel_less_2500", "ofuel_less_2500", 1},
+    {"simDR_sso_danger", "sso_danger", 1},
+    {"simDR_roll_left_high", "roll_left_high", 1},
+    {"simDR_pta6_fail", "pta6_fail", 1},
+    {"simDR_start_apu", "start_apu", 1},
+    {"simDR_high_rpm", "high_rpm", 1},
+    {"simDR_high_temp", "high_temp", 1},
+    {"simDR_work_mode", "work_mode", 1},
+    {"simDR_start_ready", "start_ready", 1},
+    {"simDR_low_oil_press", "low_oil_press", 1},
+    {"simDR_fuel_press", "fuel_press", 1},
+    {"simDR_low_oil", "low_oil", 1},
+    {"simDR_doors_open", "doors_open", 1},
+    {"simDR_eng1_reverse_lock", "eng1_reverse_lock", 1},
+    {"simDR_eng1_reverse_doors", "eng1_reverse_doors", 1},
+    {"simDR_eng1_vna33", "eng1_vna33", 1},
+    {"simDR_eng1_vna0", "eng1_vna0", 1},
+    {"simDR_eng1_bypass_valve", "eng1_bypass_valve", 1},
+    {"simDR_eng1_filter_fail", "eng1_filter_fail", 1},
+    {"simDR_eng1_oil_p", "eng1_oil_p", 1},
+    {"simDR_eng1_fuel_p", "eng1_fuel_p", 1},
+    {"simDR_eng1_oil_level", "eng1_oil_level", 1},
+    {"simDR_eng1_chips", "eng1_chips", 1},
+    {"simDR_eng1_t_high", "eng1_t", 1},
+    {"simDR_eng1_stop", "eng1_stop", 1},
+    {"simDR_eng1_dangerous_vibro", "eng1_dangerous_vibro", 1},
+    {"simDR_eng1_high_vibro", "eng1_high_vibro", 1},
+    {"simDR_eng2_dangerous_vibro", "eng2_dangerous_vibro", 1},
+    {"simDR_eng2_high_vibro", "eng2_high_vibro", 1},
+    {"simDR_eng2_oil_level", "eng2_oil_level", 1},
+    {"simDR_eng2_chips", "eng2_chips", 1},
+    {"simDR_eng2_t_high", "eng2_t", 1},
+    {"simDR_eng2_stop", "eng2_stop", 1},
+    {"simDR_eng2_oil_p", "eng2_oil_p", 1},
+    {"simDR_eng2_bypass_valve", "eng2_bypass_valve", 1},
+    {"simDR_eng2_filter_fail", "eng2_filter_fail", 1},
+    {"simDR_eng2_vna33", "eng2_vna33", 1},
+    {"simDR_eng2_vna0", "eng2_vna0", 1},
+    {"simDR_eng_at_on", "eng_at_on", 1},
+    {"simDR_eng_block", "eng_block", 1},
+    {"simDR_eng3_dangerous_vibro", "eng3_dangerous_vibro", 1},
+    {"simDR_eng3_high_vibro", "eng3_high_vibro", 1},
+    {"simDR_eng3_oil_level", "eng3_oil_level", 1},
+    {"simDR_eng3_chips", "eng3_chips", 1},
+    {"simDR_eng3_t_high", "eng3_t", 1},
+    {"simDR_eng3_stop", "eng3_stop", 1},
+    {"simDR_eng3_oil_p", "eng3_oil_p", 1},
+    {"simDR_eng3_fuel_p", "eng3_fuel_p", 1},
+    {"simDR_eng3_bypass_valve", "eng3_bypass_valve", 1},
+    {"simDR_eng3_filter_fail", "eng3_filter_fail", 1},
+    {"simDR_eng3_vna33", "eng3_vna33", 1},
+    {"simDR_eng3_vna0", "eng3_vna0", 1},
+    {"simDR_eng3_reverse_lock", "eng3_reverse_lock", 1},
+    {"simDR_eng3_reverse_doors", "eng3_reverse_doors", 1},
+    {"simDR_ra56_pitch_fail_1", "ra56_pitch_fail_1", 1},
+    {"simDR_ra56_pitch_fail_2", "ra56_pitch_fail_2", 1},
+    {"simDR_ra56_pitch_fail_3", "ra56_pitch_fail_3", 1},
+    {"simDR_ra56_roll_fail_1", "ra56_roll_fail_1", 1},
+    {"simDR_ra56_roll_fail_2", "ra56_roll_fail_2", 1},
+    {"simDR_ra56_roll_fail_3", "ra56_roll_fail_3", 1},
+    {"simDR_ra56_course_fail_1", "ra56_course_fail_1", 1},
+    {"simDR_ra56_course_fail_2", "ra56_course_fail_2", 1},
+    {"simDR_ra56_course_fail_3", "ra56_course_fail_3", 1},
+    {"simDR_nvu_no_reserve", "nvu_no_reserve", 1},
+    {"simDR_smoke_1", "smoke_1", 1},
+    {"simDR_smoke_zone2_left", "smoke_zone2_left", 1},
+    {"simDR_smoke_zone3", "smoke_zone3", 1},
+    {"simDR_smoke_zone2_right", "smoke_zone2_right", 1},
+    {"simDR_smoke_zone4", "smoke_zone4", 1},
+    {"simDR_smoke_2", "smoke_2", 1},
+    {"simDR_smoke_zone5_left", "smoke_zone5_left", 1},
+    {"simDR_smoke_zone5_right", "smoke_zone5_right", 1},
+    {"simDR_smoke_zone6", "smoke_zone6", 1},
+    {"simDR_fire_ng", "fire_ng", 1},
+    {"simDR_fire_eng_1", "fire_eng_1", 1},
+    {"simDR_fire_eng_2", "fire_eng_2", 1},
+    {"simDR_fire_eng_3", "fire_eng_3", 1},
+    {"simDR_fire_turn_1", "fire_turn_1", 1},
+    {"simDR_fire_turn_2", "fire_turn_2", 1},
+    {"simDR_fire_turn_3", "fire_turn_3", 1},
+    {"simDR_overheat_eng_1", "overheat_eng_1", 1},
+    {"simDR_overheat_eng_2", "overheat_eng_2", 1},
+    {"simDR_overheat_eng_3", "overheat_eng_3", 1},
+    {"simDR_fuel_off_eng_1", "fuel_off_eng_1", 1},
+    {"simDR_fuel_off_eng_2", "fuel_off_eng_2", 1},
+    {"simDR_fuel_off_eng_3", "fuel_off_eng_3", 1},
+    {"simDR_check_overheat", "check_overheat", 1},
+    {"simDR_fire_apu", "fire_apu", 1},
+    {"simDR_turn_on_spz", "turn_on_spz", 1},
+    {"simDR_left_front_pax_door", "left_front_pax_door", 1},
+    {"simDR_left_mid_pax_door", "left_mid_pax_door", 1},
+    {"simDR_other_hatches", "other_hatches", 1},
+    {"simDR_right_mid_pax_door", "right_mid_pax_door", 1},
+    {"simDR_cargo_front_door", "cargo_front_door", 1},
+    {"simDR_cargo_back_door", "cargo_back_door", 1},
+    {"simDR_turn63_lamp", "turn63_lamp", 1},
+    {"simDR_nosewheel_turn_off", "nosewheel_turn_off", 1},
+    {"simDR_busters_off", "busters_off", 1},
+    {"simDR_water_level_1", "water_level_1", 1},
+    {"simDR_water_level_12", "water_level_12", 1},
+    {"simDR_water_level_14", "water_level_14", 1},
+    {"simDR_water_level_0", "water_level_0", 1},
+    {"simDR_gears_red_left_eng", "gears_red_left_eng", 1},
+    {"simDR_gears_red_front_eng", "gears_red_front_eng", 1},
+    {"simDR_gears_red_right_eng", "gears_red_right_eng", 1},
+    {"simDR_gears_green_left_eng", "gears_green_left_eng", 1},
+    {"simDR_gears_green_front_eng", "gears_green_front_eng", 1},
+    {"simDR_gears_green_right_eng", "gears_green_right_eng", 1},
+    {"simDR_eng2_fuel_p", "eng2_fuel_p", 1},
+    {"simDR_transponder1_fail", "transponder1_fail", 1},
+    {"simDR_transponder1_kd", "transponder1_kd", 1},
+    {"simDR_transponder1_kp", "transponder1_kp", 1},
+    {"simDR_leftside_yellow", "leftside_yellow", 1},
+    {"simDR_front_hydr_fail_1", "front_hydr_fail_1", 1},
+    {"simDR_front_hydr_fail_2", "front_hydr_fail_2", 1},
+    {"simDR_front_hydr_fail_3", "front_hydr_fail_3", 1},
+    {"simDR_front_hydr_fail_4", "front_hydr_fail_4", 1},
+    {"simDR_stu_roll", "stu_roll", 1},
+    {"simDR_stu_pitch", "stu_pitch", 1},
+    {"simDR_stu_toga", "stu_toga", 1},
+    {"simDR_at_2", "at_2", 1},
+    {"simDR_at_1", "at_1", 1},
+    {"simDR_nav_1_to", "nav_1_to", 1},
+    {"simDR_nav_1_from", "nav_1_from", 1},
+    {"simDR_nav_2_to", "nav_2_to", 1},
+    {"simDR_nav_2_from", "nav_2_from", 1},
+    {"simDR_bkk_ok", "bkk_ok", 1},
+    {"simDR_heat_ok_1", "heat_ok_1", 1},
+    {"simDR_heat_ok_2", "heat_ok_2", 1},
+    {"simDR_heat_ok_3", "heat_ok_3", 1},
+    {"simDR_left_bus_on_tr2", "left_bus_on_tr2", 1},
+    {"simDR_right_bus_on_tr1", "right_bus_on_tr1", 1},
+    {"simDR_pts250_n1", "pts250_n1", 1},
+    {"simDR_pts250_n2", "pts250_n2", 1},
+    {"simDR_vu_on_1", "vu_on_1", 1},
+    {"simDR_turn_off_bat_1", "turn_off_bat_1", 1},
+    {"simDR_left_bus_use_bat", "left_bus_use_bat", 1},
+    {"simDR_turn_off_bat_3", "turn_off_bat_3", 1},
+    {"simDR_vu_on_2", "vu_on_2", 1},
+    {"simDR_turn_off_bat_2", "turn_off_bat_2", 1},
+    {"simDR_right_bus_use_bat", "right_bus_use_bat", 1},
+    {"simDR_turn_off_bat_4", "turn_off_bat_4", 1},
+    {"simDR_bus_connected", "bus_connected", 1},
+    {"simDR_emerg_inv_115", "emerg_inv_115", 1},
+    {"simDR_bus_npk_1", "bus_npk_1", 1},
+    {"simDR_bus_npk_2", "bus_npk_2", 1},
+    {"simDR_apu_gen_on", "apu_gen_on2", 1},
+    {"simDR_starter_high_rpm_1", "starter_high_rpm_1", 1},
+    {"simDR_starter_high_rpm_2", "starter_high_rpm_2", 1},
+    {"simDR_fuel_tank1_used", "fuel_tank1_used", 1},
+    {"simDR_starter_high_rpm_3", "starter_high_rpm_3", 1},
+    {"simDR_fuel_flow_auto_fail", "fuel_flow_auto_fail", 1},
+    {"simDR_fuel_cut_off_1", "fuel_cut_off_1", 1},
+    {"simDR_fuel_cut_off_2", "fuel_cut_off_2", 1},
+    {"simDR_fuel_cut_off_3", "fuel_cut_off_3", 1},
+    {"simDR_fuel_level_automat", "fuel_level_automat", 1},
+    {"simDR_skv_overheat", "skv_overheat", 1},
+    {"simDR_eng_hydr_fail_1", "eng_hydr_fail_1", 1},
+    {"simDR_eng_hydr_fail_2", "eng_hydr_fail_2", 1},
+    {"simDR_eng_hydr_fail_3", "eng_hydr_fail_3", 1},
+    {"simDR_eng_hydr_fail_4", "eng_hydr_fail_4", 1},
+    {"simDR_skv_overpress_left", "skv_overpress_left", 1},
+    {"simDR_skv_overpress_right", "skv_overpress_right", 1},
+    {"simDR_skv_bleed_fail_1", "skv_bleed_fail_1", 1},
+    {"simDR_skv_bleed_fail_2", "skv_bleed_fail_2", 1},
+    {"simDR_skv_bleed_fail_3", "skv_bleed_fail_3", 1},
+    {"simDR_skv_tail_temp", "skv_tail_temp", 1},
+    {"simDR_skv_bleed_closed_1", "skv_bleed_closed_1", 1},
+    {"simDR_skv_bleed_closed_2", "skv_bleed_closed_2", 1},
+    {"simDR_skv_bleed_closed_3", "skv_bleed_closed_3", 1},
+    {"simDR_apd_work_1", "apd_work_1", 1},
+    {"simDR_apd_work_2", "apd_work_2", 1},
+    {"simDR_apd_work_3", "apd_work_3", 1},
+    {"simDR_close_toilet", "close_toilet", 1},
+    {"simDR_srd_low_press", "srd_low_press", 1},
+    {"simDR_srd_overpress", "srd_overpress", 1},
+    {"simDR_soi_ice_detected", "soi_ice_detected", 1},
+    {"simDR_soi_work", "soi_work", 1},
+    {"simDR_tail_temp_high", "tail_temp_high", 1},
+    {"simDR_lavatory_heat", "lavatory_heat", 1},
+    {"simDR_galley_heat", "galley_heat", 1},
+    {"simDR_turn_on_aux", "turn_on_aux", 1},
+    {"simDR_tks_contr_fail", "tks_contr_fail", 1},
+    {"simDR_light_fuel_pump_1", "light_fuel_pump_1", 1},
+    {"simDR_light_fuel_pump_2", "light_fuel_pump_2", 1},
+    {"simDR_light_fuel_pump_3", "light_fuel_pump_3", 1},
+    {"simDR_light_fuel_pump_4", "light_fuel_pump_4", 1},
+    {"simDR_light_fuel_pump_10", "light_fuel_pump_10", 1},
+    {"simDR_light_fuel_pump_11", "light_fuel_pump_11", 1},
+    {"simDR_light_fuel_pump_left_5", "light_fuel_pump_left_5", 1},
+    {"simDR_light_fuel_pump_left_6", "light_fuel_pump_left_6", 1},
+    {"simDR_light_fuel_pump_left_7", "light_fuel_pump_left_7", 1},
+    {"simDR_light_fuel_pump_left_8", "light_fuel_pump_left_8", 1},
+    {"simDR_light_fuel_pump_left_9", "light_fuel_pump_left_9", 1},
+    {"simDR_light_fuel_pump_right_5", "light_fuel_pump_right_5", 1},
+    {"simDR_light_fuel_pump_right_6", "light_fuel_pump_right_6", 1},
+    {"simDR_light_fuel_pump_right_7", "light_fuel_pump_right_7", 1},
+    {"simDR_light_fuel_pump_right_8", "light_fuel_pump_right_8", 1},
+    {"simDR_light_fuel_pump_right_9", "light_fuel_pump_right_9", 1},
+    {"simDR_stp_1", "stp_eng1_temp_podsh", 1},
+    {"simDR_stp_2", "stp_eng2_temp_podsh", 1},
+    {"simDR_stp_3", "stp_eng3_temp_podsh", 1},
+    {"simDR_to_elevator", "to_elevator", 1},
+    {"simDR_slats_extended", "slats_extended", 1},
+    {"simDR_stab_work", "stab_work", 1},
+    {"simDR_to_rudder", "to_rudder", 1},
+}
 
-    ----fast_anim
+local _smooth_entries = {}
+local _n_entries = 0
+for i = 1, #_pair_defs do
+    local def = _pair_defs[i]
+    local s = _env_funcs[def[1]]
+    local d = _env_funcs[def[2]]
+    if s and d then
+        _n_entries = _n_entries + 1
+        _smooth_entries[_n_entries] = { s.dref, d.dref, def[3], -1, s }
+    end
+end
+_pair_defs = nil
 
-    
-    ahz_flag_L = fast_anim(simDR_ahz_flag_L,ahz_flag_L)
-    ahz_flag_R = fast_anim(simDR_ahz_flag_R,ahz_flag_R)
-
-
-
-
-    ---caps
-    
-    
-    ppn13_cap_anim = smooth_anim2(simDR_ppn13_cap,ppn13_cap_anim)
-    oil_qty_cap_anim = smooth_anim(simDR_oil_qty_cap,oil_qty_cap_anim)
-    refuel_panel_cap = smooth_anim(simDR_refuel_panel_cap,refuel_panel_cap)
-    sard_cap1 = smooth_anim(simDR_sard_cap1,sard_cap1)
-    sard_cap2 = smooth_anim(simDR_sard_cap2,sard_cap2)
-    sard_dbl_cap = smooth_anim(simDR_sard_dbl_cap,sard_dbl_cap)
-    heat_close_cap = smooth_anim(simDR_heat_close_cap,heat_close_cap)
-    eject = smooth_anim(simDR_eject,eject)
-    sbk1 = smooth_anim(simDR_sbk1,sbk1)
-    sbk2 = smooth_anim(simDR_sbk2,sbk2)
-    parking_brake = smooth_anim(simDR_parking_brake,parking_brake)
-    slat_man_cap = smooth_anim(simDR_slat_man_cap,slat_man_cap)
-    stp_test_cap = smooth_anim2(simDR_stp_test_cap,stp_test_cap)
-    flaps_power_cap = smooth_anim(simDR_flaps_power_cap,flaps_power_cap)
-    busters_cap = smooth_anim(simDR_busters_cap,busters_cap)
-    eng_light_angle2 = smooth_anim(simDR_eng_light_angle2,eng_light_angle2)
-    flaps_sel_cap = smooth_anim(simDR_flaps_sel_cap,flaps_sel_cap)
-    gears_retr_lock_cap = smooth_anim(simDR_gears_retr_lock_cap,gears_retr_lock_cap)
-    gears_ext_3GS_cap = smooth_anim(simDR_gears_ext_3GS_cap,gears_ext_3GS_cap)
-    stab_man_cap = smooth_anim(simDR_stab_man_cap,stab_man_cap)
-    contr_force_cap = smooth_anim(simDR_contr_force_cap,contr_force_cap)
-    bkk_contr_cap = smooth_anim(simDR_bkk_contr_cap,bkk_contr_cap)
-    bkk_on_cap = smooth_anim(simDR_bkk_on_cap,bkk_on_cap)
-    sau_stu_cap = smooth_anim(simDR_sau_stu_cap,sau_stu_cap)
-    pkp_left_cap = smooth_anim(simDR_pkp_left_cap,pkp_left_cap)
-    pkp_right_cap = smooth_anim(simDR_pkp_right_cap,pkp_right_cap)
-    mgv_contr_cap = smooth_anim(simDR_mgv_contr_cap,mgv_contr_cap)
-    absu_speed_off_cap = smooth_anim(simDR_absu_speed_off_cap,absu_speed_off_cap)
-    absu_smooth_on_cap = smooth_anim(simDR_absu_smooth_on_cap,absu_smooth_on_cap)
-    absu_arrest_cap = smooth_anim(simDR_absu_arrest_cap,absu_arrest_cap)
-    emerg_elev_trimm_cap = smooth_anim(simDR_emerg_elev_trimm_cap,emerg_elev_trimm_cap)
-    absu_speed_prepare_cap = smooth_anim(simDR_absu_speed_prepare_cap,absu_speed_prepare_cap)
-    landing_light_off_cap = smooth_anim(simDR_landing_light_off_cap,landing_light_off_cap)
-    srd_buzzer_cap = smooth_anim(simDR_srd_buzzer_cap,srd_buzzer_cap)
-    fuel_buzzer_cap = smooth_anim(simDR_fuel_buzzer_cap,fuel_buzzer_cap)
-    emerg_inv115_cap = smooth_anim(simDR_emerg_inv115_cap,emerg_inv115_cap)
-    pts250_mode_cap = smooth_anim(simDR_pts250_mode_cap,pts250_mode_cap)
-    pts250_on_cap = smooth_anim(simDR_pts250_on_cap,pts250_on_cap)
-    fuel_porc_cap = smooth_anim(simDR_fuel_porc_cap,fuel_porc_cap)
-    fuel_trans_cap = smooth_anim(simDR_fuel_trans_cap,fuel_trans_cap)
-    fuel_flow_on_cap = smooth_anim(simDR_fuel_flow_on_cap,fuel_flow_on_cap)
-    fire_valve_1_cap = smooth_anim(simDR_fire_valve_1_cap,fire_valve_1_cap)
-    fire_valve_2_cap = smooth_anim(simDR_fire_valve_2_cap,fire_valve_2_cap)
-    fire_valve_3_cap = smooth_anim(simDR_fire_valve_3_cap,fire_valve_3_cap)
-    apu_fire_crane_cap = smooth_anim(simDR_apu_fire_crane_cap,apu_fire_crane_cap)
-    connect2to1_cap = smooth_anim(simDR_connect2to1_cap,connect2to1_cap)
-    psvp_left_on_cap = smooth_anim(simDR_psvp_left_on_cap,psvp_left_on_cap)
-    psvp_right_on_cap = smooth_anim(simDR_psvp_right_on_cap,psvp_right_on_cap)
-    emerg_decompress_cap = smooth_anim(simDR_emerg_decompress_cap,emerg_decompress_cap)
-    starter_cap = smooth_anim(simDR_starter_cap,starter_cap)
-    sard_disable_cap = smooth_anim(simDR_sard_disable_cap,sard_disable_cap)
-    hydro_circuit_auto_man_cap = smooth_anim(simDR_hydro_circuit_auto_man_cap,hydro_circuit_auto_man_cap)
-    hydro_long_control_cap = smooth_anim(simDR_hydro_long_control_cap,hydro_long_control_cap)
-    gen_3_bus_auto_cap = smooth_anim(simDR_gen_3_bus_auto_cap,gen_3_bus_auto_cap)
-    gen_2_bus_auto_cap = smooth_anim(simDR_gen_2_bus_auto_cap,gen_2_bus_auto_cap)
-    gen_1_bus_auto_cap = smooth_anim(simDR_gen_1_bus_auto_cap,gen_1_bus_auto_cap)
-    transponder_emerg_cap = smooth_anim(simDR_transponder_emerg_cap,transponder_emerg_cap)
-    elev_trimm_2_pk_cap = smooth_anim(simDR_elev_trimm_2_pk_cap,elev_trimm_2_pk_cap)
-    elev_trimm_1_pk_cap = smooth_anim(simDR_elev_trimm_1_pk_cap,elev_trimm_1_pk_cap)
-    rt12_1_dis_cap = smooth_anim(simDR_rt12_1_dis_cap,rt12_1_dis_cap)
-    rt12_2_dis_cap = smooth_anim(simDR_rt12_2_dis_cap,rt12_2_dis_cap)
-    rt12_3_dis_cap = smooth_anim(simDR_rt12_3_dis_cap,rt12_3_dis_cap)
-    vu_res_test_cap = smooth_anim(simDR_vu_res_test_cap,vu_res_test_cap)
-    nosewheel_turn_cap = smooth_anim(simDR_nosewheel_turn_cap,nosewheel_turn_cap)
-    ---
-    
-    
-    wpt_lamp = smooth_light(simDR_wpt_lamp,wpt_lamp)
-    msg_lamp = smooth_light(simDR_msg_lamp,msg_lamp)
-    fire_switch = smooth_light(fire_switch_loc,fire_switch)
-    trim_p_light = smooth_light(simDR_trim_p_light,trim_p_light)
-    trim_r_light = smooth_light(simDR_trim_r_light,trim_r_light)
-    trim_c_light = smooth_light(simDR_trim_c_light,trim_c_light)
-    toga =  smooth_light(simDR_toga,toga)
-    decision_height =  smooth_light(simDR_decision_height,decision_height)
-    roll_right_high =  smooth_light(simDR_roll_right_high,roll_right_high)
-    pull_up =  smooth_light(simDR_pull_up,pull_up)
-    wrong_trimm =  smooth_light(simDR_wrong_trimm,wrong_trimm)
-    controll_roll =  smooth_light(simDR_controll_roll,controll_roll)
-    controll_pitch =  smooth_light(simDR_controll_pitch,controll_pitch)
-    yoke_sign =  smooth_light(simDR_yoke_sign,yoke_sign)
-    triangle =  smooth_light(simDR_triangle,triangle)
-    controll_thrust =  smooth_light(simDR_controll_thrust,controll_thrust)
-    course_lim =  smooth_light(simDR_course_lim,course_lim)
-    gs_lim =  smooth_light(simDR_gs_lim,gs_lim)
-    fire  =  smooth_light(simDR_fire,fire)
-    damper_course =  smooth_light(simDR_damper_course,damper_course)
-    damper_roll =  smooth_light(simDR_damper_roll,damper_roll)
-    damper_pitch =  smooth_light(simDR_damper_pitch,damper_pitch)
-    pitch_control_fail =  smooth_light(simDR_pitch_control_fail,pitch_control_fail)
-    roll_control_fail =  smooth_light(simDR_roll_control_fail,roll_control_fail)
-    no_reserve_c =  smooth_light(simDR_no_reserve_c,no_reserve_c)
-    no_reserve_g =  smooth_light(simDR_no_reserve_g,no_reserve_g)
-    ga_main_fail =  smooth_light(simDR_ga_main_fail,ga_main_fail)
-    ga_reserve_fail =  smooth_light(simDR_ga_reserve_fail,ga_reserve_fail)
-    gs_low =  smooth_light(simDR_gs_low,gs_low)
-    srpbz_fail =  smooth_light(simDR_srpbz_fail,srpbz_fail)
-    warning_terrain =  smooth_light(simDR_warning_terrain,warning_terrain)
-    azimuth_autonom =  smooth_light(simDR_azimuth_autonom,azimuth_autonom)
-    change_ch_o =  smooth_light(simDR_change_ch_o,change_ch_o)
-    diss_memory =  smooth_light(simDR_diss_memory,diss_memory)
-    correct_on =  smooth_light(simDR_correct_on,correct_on)
-    dist_autonom =  smooth_light(simDR_dist_autonom,dist_autonom)
-    nvu_vor_automat =  smooth_light(simDR_nvu_vor_automat,nvu_vor_automat)
-    mgv_control_fail =  smooth_light(simDR_mgv_control_fail,mgv_control_fail)
-    nvu_fail =  smooth_light(simDR_nvu_fail,nvu_fail)
-    stuard_call =  smooth_light(simDR_stuard_call,stuard_call)
-    cockpit_p_low =  smooth_light(simDR_cockpit_p_low,cockpit_p_low)
-    fp_eng_fail_1 =  smooth_light(simDR_fp_eng_fail_1,fp_eng_fail_1)
-    fp_reverse_1 =  smooth_light(simDR_fp_reverse_1,fp_reverse_1)
-    fp_eng_fail_2 =  smooth_light(simDR_fp_eng_fail_2,fp_eng_fail_2)
-    fp_eng_fail_3 =  smooth_light(simDR_fp_eng_fail_3,fp_eng_fail_3)
-    fp_reverse_3 =  smooth_light(simDR_fp_reverse_3,fp_reverse_3)
-    flaps_1_valve =  smooth_light(simDR_flaps_1_valve,flaps_1_valve)
-    flaps_2_valve =  smooth_light(simDR_flaps_2_valve,flaps_2_valve)
-    spoilers_mid_left =  smooth_light(simDR_spoilers_mid_left,spoilers_mid_left)
-    spoilers_inn_left =  smooth_light(simDR_spoilers_inn_left,spoilers_inn_left)
-    spoilers_inn_right =  smooth_light(simDR_spoilers_inn_right,spoilers_inn_right)
-    spoilers_mid_right =  smooth_light(simDR_spoilers_mid_right,spoilers_mid_right)
-    flaps_unsync =  smooth_light(simDR_flaps_unsync,flaps_unsync)
-    slats_unsync =  smooth_light(simDR_slats_unsync,slats_unsync)
-    gears_green_left =  smooth_light(simDR_gears_green_left,gears_green_left)
-    gears_green_front =  smooth_light(simDR_gears_green_front,gears_green_front)
-    gears_green_right =  smooth_light(simDR_gears_green_right,gears_green_right)
-    gears_red_left =  smooth_light(simDR_gears_red_left,gears_red_left)
-    gears_red_front =  smooth_light(simDR_gears_red_front,gears_red_front)
-    gears_red_right =  smooth_light(simDR_gears_red_right,gears_red_right)
-    gears_not_ext =  smooth_light(simDR_gears_not_ext,gears_not_ext)
-    alpha_high =  smooth_light(simDR_alpha_high,alpha_high)
-    g_force_high =  smooth_light(simDR_g_force_high,g_force_high)
-    fuel_flow_from_4 = smooth_light(simDR_fuel_flow_from_4,fuel_flow_from_4)
-    fuel_flow_from_2 = smooth_light(simDR_fuel_flow_from_2,fuel_flow_from_2)
-    fuel_porc_reserv = smooth_light(simDR_fuel_porc_reserv,fuel_porc_reserv)
-    fuel_flow_from_3 = smooth_light(simDR_fuel_flow_from_3,fuel_flow_from_3)
-    fuel_tank2_right_fail = smooth_light(simDR_light_fuel_pump_right_2_fail,fuel_tank2_right_fail)
-    fuel_tank2_left_fail = smooth_light(simDR_light_fuel_pump_left_2_fail,fuel_tank2_left_fail)
-    fuel_tank3_left_fail = smooth_light(simDR_light_fuel_pump_left_3_fail,fuel_tank3_left_fail)
-    fuel_tank3_right_fail = smooth_light(simDR_light_fuel_pump_right_3_fail,fuel_tank3_right_fail)
-    fuel_reserv_trans_left = smooth_light(simDR_fuel_reserv_trans_left,fuel_reserv_trans_left)
-    fuel_reserv_trans_right = smooth_light(simDR_fuel_reserv_trans_right,fuel_reserv_trans_right)
-    msrp_mars = smooth_light(simDR_msrp_mars,msrp_mars)
-    msrp_up2 = smooth_light(simDR_msrp_up2,msrp_up2)
-    msrp_mlp_aux = smooth_light(simDR_msrp_mlp_aux,msrp_mlp_aux)
-    msrp_mlp_main = smooth_light(simDR_msrp_mlp_main,msrp_mlp_main)
-    antiice_wings = smooth_light(simDR_antiice_wings,antiice_wings)
-    antiice_eng_3 = smooth_light(simDR_antiice_eng_3,antiice_eng_3)
-    antiice_eng_2 = smooth_light(simDR_antiice_eng_2,antiice_eng_2)
-    antiice_slats = smooth_light(simDR_antiice_slats,antiice_slats)
-    antiice_eng_1 = smooth_light(simDR_antiice_eng_1,antiice_eng_1) 
-    vd15_lamp = smooth_light(simDR_vd15_lamp,vd15_lamp)
-    absu_work = smooth_light(simDR_absu_work,absu_work)
-    tks_main_fail = smooth_light(simDR_tks_main_fail,tks_main_fail)
-    auasp_lamp = smooth_light(simDR_auasp_lamp,auasp_lamp)
-    exit_lamp = smooth_light(simDR_exit_lamp,exit_lamp)
-    pnp_rsbn_left = smooth_light(simDR_pnp_rsbn_left,pnp_rsbn_left)
-    pnp_sp_left = smooth_light(simDR_pnp_sp_left,pnp_sp_left)
-    pnp_vor_left = smooth_light(simDR_pnp_vor_left,pnp_vor_left)
-    pnp_nv_left = smooth_light(simDR_pnp_nv_left,pnp_nv_left)
-    pnp_nv_right = smooth_light(simDR_pnp_nv_right,pnp_nv_right)
-    pnp_vor_right = smooth_light(simDR_pnp_vor_right,pnp_vor_right)
-    pnp_sp_right = smooth_light(simDR_pnp_sp_right,pnp_sp_right)
-    pnp_rsbn_right = smooth_light(simDR_pnp_rsbn_right,pnp_rsbn_right)
-    sp50_c1 = smooth_light(simDR_sp50_c1,sp50_c1)
-    sp50_g1 = smooth_light(simDR_sp50_g1,sp50_g1)
-    sp50_g2 = smooth_light(simDR_sp50_g2,sp50_g2)
-    sp50_c2 = smooth_light(simDR_sp50_c2,sp50_c2)
-    transponder_green = smooth_light(simDR_transponder_green,transponder_green)
-    dme_km_left = smooth_light(simDR_dme_km_left,dme_km_left)
-    dme_mile_left = smooth_light(simDR_dme_mile_left,dme_mile_left)
-    dme_km_right = smooth_light(simDR_dme_km_right,dme_km_right)
-    dme_mile_right = smooth_light(simDR_dme_mile_right,dme_mile_right)
-    oil_meter_1 = smooth_light(simDR_oil_meter_1,oil_meter_1)
-    oil_meter_2 = smooth_light(simDR_oil_meter_2,oil_meter_2)
-    oil_meter_3 = smooth_light(simDR_oil_meter_3,oil_meter_3)
-    marker_2 =  smooth_light(simDR_marker_2,marker_2)
-    marker_3 =  smooth_light(simDR_marker_3,marker_3)
-    marker_1 =  smooth_light(simDR_marker_1,marker_1)
-    stab_m = smooth_light(simDR_stab_m,stab_m)
-    vor_lamp =  smooth_light(simDR_vor_lamp,vor_lamp)
-    stab_v =  smooth_light(simDR_stab_v,stab_v)
-    nvu_lamp =  smooth_light(simDR_nvu_lamp,nvu_lamp)
-    stab_h =  smooth_light(simDR_stab_h,stab_h)
-    stab_roll =  smooth_light(simDR_stab_roll,stab_roll)
-    stab_pitch =  smooth_light(simDR_stab_pitch,stab_pitch)
-    zk_lamp =  smooth_light(simDR_zk_lamp,zk_lamp)
-    thrust_automat =  smooth_light(simDR_thrust_automat,thrust_automat)
-    course =  smooth_light(simDR_course,course)
-    glideslope =  smooth_light(simDR_glideslope,glideslope)
-    no_ag_controll =  smooth_light(simDR_no_ag_controll,no_ag_controll)
-    sns_lamp =  smooth_light(simDR_sns_lamp,sns_lamp)
-    speed_high =  smooth_light(simDR_speed_high,speed_high)
-    check_alt_left =  smooth_light(simDR_check_alt_left,check_alt_left)
-    check_alt_right =  smooth_light(simDR_check_alt_right,check_alt_right)
-    sso_connect =  smooth_light(simDR_sso_connect,sso_connect)
-    ofuel_less_2500 =  smooth_light(simDR_ofuel_less_2500,ofuel_less_2500)
-    sso_danger =  smooth_light(simDR_sso_danger,sso_danger)
-    roll_left_high =  smooth_light(simDR_roll_left_high,roll_left_high)
-    pta6_fail = smooth_light(simDR_pta6_fail,pta6_fail)
-    start_apu = smooth_light(simDR_start_apu,start_apu)
-    high_rpm = smooth_light(simDR_high_rpm,high_rpm)
-    high_temp = smooth_light(simDR_high_temp,high_temp)
-    work_mode = smooth_light(simDR_work_mode,work_mode)
-    start_ready = smooth_light(simDR_start_ready,start_ready)
-    low_oil_press = smooth_light(simDR_low_oil_press,low_oil_press)
-    fuel_press = smooth_light(simDR_fuel_press,fuel_press)
-    low_oil = smooth_light(simDR_low_oil,low_oil)
-    doors_open = smooth_light(simDR_doors_open,doors_open)
-    eng1_reverse_lock = smooth_light(simDR_eng1_reverse_lock,eng1_reverse_lock)
-    eng1_reverse_doors = smooth_light(simDR_eng1_reverse_doors,eng1_reverse_doors)
-    eng1_vna33 = smooth_light(simDR_eng1_vna33,eng1_vna33)
-    eng1_vna0 = smooth_light(simDR_eng1_vna0,eng1_vna0)
-    eng1_bypass_valve = smooth_light(simDR_eng1_bypass_valve,eng1_bypass_valve)
-    eng1_filter_fail = smooth_light(simDR_eng1_filter_fail,eng1_filter_fail)
-    eng1_oil_p = smooth_light(simDR_eng1_oil_p,eng1_oil_p)
-    eng1_fuel_p = smooth_light(simDR_eng1_fuel_p,eng1_fuel_p)
-    eng1_oil_level = smooth_light(simDR_eng1_oil_level,eng1_oil_level)
-    eng1_chips = smooth_light(simDR_eng1_chips,eng1_chips)
-	eng1_t = smooth_light(simDR_eng1_t_high,eng1_t)
-	eng1_stop = smooth_light(simDR_eng1_stop,eng1_stop)
-    eng1_dangerous_vibro = smooth_light(simDR_eng1_dangerous_vibro,eng1_dangerous_vibro)
-    eng1_high_vibro = smooth_light(simDR_eng1_high_vibro,eng1_high_vibro)
-    eng2_dangerous_vibro = smooth_light(simDR_eng2_dangerous_vibro,eng2_dangerous_vibro)
-    eng2_high_vibro = smooth_light(simDR_eng2_high_vibro,eng2_high_vibro)
-    eng2_oil_level = smooth_light(simDR_eng2_oil_level,eng2_oil_level)
-    eng2_chips = smooth_light(simDR_eng2_chips,eng2_chips)
-	eng2_t = smooth_light(simDR_eng2_t_high,eng2_t)
-	eng2_stop = smooth_light(simDR_eng2_stop,eng2_stop)
-    eng2_oil_p = smooth_light(simDR_eng2_oil_p,eng2_oil_p)
-    eng2_bypass_valve = smooth_light(simDR_eng2_bypass_valve,eng2_bypass_valve)
-    eng2_filter_fail = smooth_light(simDR_eng2_filter_fail,eng2_filter_fail)
-    eng2_vna33 = smooth_light(simDR_eng2_vna33,eng2_vna33)
-    eng2_vna0 = smooth_light(simDR_eng2_vna0,eng2_vna0)
-    eng_at_on = smooth_light(simDR_eng_at_on,eng_at_on)
-    eng_block = smooth_light(simDR_eng_block,eng_block)
-    eng3_dangerous_vibro = smooth_light(simDR_eng3_dangerous_vibro,eng3_dangerous_vibro)
-    eng3_high_vibro = smooth_light(simDR_eng3_high_vibro,eng3_high_vibro)
-    eng3_oil_level= smooth_light(simDR_eng3_oil_level,eng3_oil_level)
-    eng3_chips = smooth_light(simDR_eng3_chips,eng3_chips)
-	eng3_t = smooth_light(simDR_eng3_t_high,eng3_t)
-	eng3_stop = smooth_light(simDR_eng3_stop,eng3_stop)
-    eng3_oil_p = smooth_light(simDR_eng3_oil_p,eng3_oil_p)
-    eng3_fuel_p = smooth_light(simDR_eng3_fuel_p,eng3_fuel_p)
-    eng3_bypass_valve = smooth_light(simDR_eng3_bypass_valve,eng3_bypass_valve)
-    eng3_filter_fail = smooth_light(simDR_eng3_filter_fail,eng3_filter_fail)
-    eng3_vna33 = smooth_light(simDR_eng3_vna33,eng3_vna33)
-    eng3_vna0 = smooth_light(simDR_eng3_vna0,eng3_vna0)
-    eng3_reverse_lock = smooth_light(simDR_eng3_reverse_lock,eng3_reverse_lock)
-    eng3_reverse_doors = smooth_light(simDR_eng3_reverse_doors,eng3_reverse_doors)
-    ra56_pitch_fail_1 = smooth_light(simDR_ra56_pitch_fail_1,ra56_pitch_fail_1)
-    ra56_pitch_fail_2 = smooth_light(simDR_ra56_pitch_fail_2,ra56_pitch_fail_2)
-    ra56_pitch_fail_3 = smooth_light(simDR_ra56_pitch_fail_3,ra56_pitch_fail_3)
-    ra56_roll_fail_1 = smooth_light(simDR_ra56_roll_fail_1,ra56_roll_fail_1)
-    ra56_roll_fail_2 = smooth_light(simDR_ra56_roll_fail_2,ra56_roll_fail_2)
-    ra56_roll_fail_3 = smooth_light(simDR_ra56_roll_fail_3,ra56_roll_fail_3)
-    ra56_course_fail_1 = smooth_light(simDR_ra56_course_fail_1,ra56_course_fail_1)
-    ra56_course_fail_2 = smooth_light(simDR_ra56_course_fail_2,ra56_course_fail_2)
-    ra56_course_fail_3 = smooth_light(simDR_ra56_course_fail_3,ra56_course_fail_3)
-    nvu_no_reserve = smooth_light(simDR_nvu_no_reserve,nvu_no_reserve)
-    smoke_1 = smooth_light(simDR_smoke_1,smoke_1)
-    smoke_zone2_left = smooth_light(simDR_smoke_zone2_left,smoke_zone2_left)
-    smoke_zone3 = smooth_light(simDR_smoke_zone3,smoke_zone3)
-    smoke_zone2_right = smooth_light(simDR_smoke_zone2_right,smoke_zone2_right)
-    smoke_zone4 = smooth_light(simDR_smoke_zone4,smoke_zone4)
-    smoke_2 = smooth_light(simDR_smoke_2,smoke_2)
-    smoke_zone5_left = smooth_light(simDR_smoke_zone5_left,smoke_zone5_left)
-    smoke_zone5_right = smooth_light(simDR_smoke_zone5_right,smoke_zone5_right)
-    smoke_zone6 = smooth_light(simDR_smoke_zone6,smoke_zone6)
-    fire_ng = smooth_light(simDR_fire_ng,fire_ng)
-    fire_eng_1 = smooth_light(simDR_fire_eng_1,fire_eng_1)
-    fire_eng_2 = smooth_light(simDR_fire_eng_2,fire_eng_2)
-    fire_eng_3 = smooth_light(simDR_fire_eng_3,fire_eng_3)
-    fire_turn_1 = smooth_light(simDR_fire_turn_1,fire_turn_1)
-    fire_turn_2 = smooth_light(simDR_fire_turn_2,fire_turn_2)
-    fire_turn_3 = smooth_light(simDR_fire_turn_3,fire_turn_3)
-    overheat_eng_1 = smooth_light(simDR_overheat_eng_1,overheat_eng_1)
-    overheat_eng_2 = smooth_light(simDR_overheat_eng_2,overheat_eng_2)
-    overheat_eng_3 = smooth_light(simDR_overheat_eng_3,overheat_eng_3)
-    fuel_off_eng_1 = smooth_light(simDR_fuel_off_eng_1,fuel_off_eng_1)
-    fuel_off_eng_2 = smooth_light(simDR_fuel_off_eng_2,fuel_off_eng_2)
-    fuel_off_eng_3 = smooth_light(simDR_fuel_off_eng_3,fuel_off_eng_3)
-    check_overheat = smooth_light(simDR_check_overheat,check_overheat)
-    fire_apu = smooth_light(simDR_fire_apu,fire_apu)
-    turn_on_spz = smooth_light(simDR_turn_on_spz,turn_on_spz)
-    left_front_pax_door = smooth_light(simDR_left_front_pax_door,left_front_pax_door)
-    left_mid_pax_door = smooth_light(simDR_left_mid_pax_door,left_mid_pax_door)
-    other_hatches = smooth_light(simDR_other_hatches,other_hatches)
-    right_mid_pax_door = smooth_light(simDR_right_mid_pax_door,right_mid_pax_door)
-    cargo_front_door = smooth_light(simDR_cargo_front_door,cargo_front_door)
-    cargo_back_door = smooth_light(simDR_cargo_back_door,cargo_back_door)
-    turn63_lamp = smooth_light(simDR_turn63_lamp,turn63_lamp)
-    nosewheel_turn_off = smooth_light(simDR_nosewheel_turn_off,nosewheel_turn_off)
-    busters_off = smooth_light(simDR_busters_off,busters_off)
-    water_level_1 = smooth_light(simDR_water_level_1,water_level_1)
-    water_level_12 = smooth_light(simDR_water_level_12,water_level_12)
-    water_level_14 = smooth_light(simDR_water_level_14,water_level_14)
-    water_level_0 = smooth_light(simDR_water_level_0,water_level_0)
-    gears_red_left_eng = smooth_light(simDR_gears_red_left_eng,gears_red_left_eng)
-    gears_red_front_eng = smooth_light(simDR_gears_red_front_eng,gears_red_front_eng)
-    gears_red_right_eng = smooth_light(simDR_gears_red_right_eng,gears_red_right_eng)
-    gears_green_left_eng = smooth_light(simDR_gears_green_left_eng,gears_green_left_eng)
-    gears_green_front_eng = smooth_light(simDR_gears_green_front_eng,gears_green_front_eng)
-    gears_green_right_eng = smooth_light(simDR_gears_green_right_eng,gears_green_right_eng)
-    eng2_fuel_p = smooth_light(simDR_eng2_fuel_p,eng2_fuel_p)
-    transponder1_fail = smooth_light(simDR_transponder1_fail,transponder1_fail)
-    transponder1_kd = smooth_light(simDR_transponder1_kd,transponder1_kd)
-    transponder1_kp = smooth_light(simDR_transponder1_kp,transponder1_kp)
-    leftside_yellow = smooth_light(simDR_leftside_yellow,leftside_yellow)
-    front_hydr_fail_1 = smooth_light(simDR_front_hydr_fail_1,front_hydr_fail_1)
-    front_hydr_fail_2 = smooth_light(simDR_front_hydr_fail_2,front_hydr_fail_2)
-    front_hydr_fail_3 = smooth_light(simDR_front_hydr_fail_3,front_hydr_fail_3)
-    front_hydr_fail_4 = smooth_light(simDR_front_hydr_fail_4,front_hydr_fail_4)
-    stu_roll = smooth_light(simDR_stu_roll,stu_roll)
-    stu_pitch = smooth_light(simDR_stu_pitch,stu_pitch)
-    stu_toga = smooth_light(simDR_stu_toga,stu_toga)
-    at_2 = smooth_light(simDR_at_2,at_2)
-    at_1 = smooth_light(simDR_at_1,at_1)
-    nav_1_to = smooth_light(simDR_nav_1_to,nav_1_to)
-    nav_1_from = smooth_light(simDR_nav_1_from,nav_1_from)
-    nav_2_to = smooth_light(simDR_nav_2_to,nav_2_to)
-    nav_2_from = smooth_light(simDR_nav_2_from,nav_2_from)
-    bkk_ok = smooth_light(simDR_bkk_ok,bkk_ok)
-    heat_ok_1 = smooth_light(simDR_heat_ok_1,heat_ok_1)
-    heat_ok_2 = smooth_light(simDR_heat_ok_2,heat_ok_2)
-    heat_ok_3 = smooth_light(simDR_heat_ok_3,heat_ok_3)
-    left_bus_on_tr2 = smooth_light(simDR_left_bus_on_tr2,left_bus_on_tr2)
-    right_bus_on_tr1 = smooth_light(simDR_right_bus_on_tr1,right_bus_on_tr1)
-    pts250_n1 = smooth_light(simDR_pts250_n1,pts250_n1)
-    pts250_n2 = smooth_light(simDR_pts250_n2,pts250_n2)
-    vu_on_1 = smooth_light(simDR_vu_on_1,vu_on_1)
-    turn_off_bat_1 = smooth_light(simDR_turn_off_bat_1,turn_off_bat_1)
-    left_bus_use_bat = smooth_light(simDR_left_bus_use_bat,left_bus_use_bat)
-    turn_off_bat_3 = smooth_light(simDR_turn_off_bat_3,turn_off_bat_3)
-    vu_on_2 = smooth_light(simDR_vu_on_2,vu_on_2)
-    turn_off_bat_2 = smooth_light(simDR_turn_off_bat_2,turn_off_bat_2)
-    right_bus_use_bat = smooth_light(simDR_right_bus_use_bat,right_bus_use_bat)
-    turn_off_bat_4 = smooth_light(simDR_turn_off_bat_4,turn_off_bat_4)
-    bus_connected = smooth_light(simDR_bus_connected,bus_connected)
-    emerg_inv_115 = smooth_light(simDR_emerg_inv_115,emerg_inv_115)
-    bus_npk_1 = smooth_light(simDR_bus_npk_1,bus_npk_1)
-    bus_npk_2 = smooth_light(simDR_bus_npk_2,bus_npk_2)
-    apu_gen_on2 = smooth_light(simDR_apu_gen_on,apu_gen_on2)
-    starter_high_rpm_1 = smooth_light(simDR_starter_high_rpm_1,starter_high_rpm_1)
-    starter_high_rpm_2 = smooth_light(simDR_starter_high_rpm_2,starter_high_rpm_2)
-    fuel_tank1_used = smooth_light(simDR_fuel_tank1_used,fuel_tank1_used)
-    starter_high_rpm_3 = smooth_light(simDR_starter_high_rpm_3,starter_high_rpm_3)
-    fuel_flow_auto_fail = smooth_light(simDR_fuel_flow_auto_fail,fuel_flow_auto_fail)
-    fuel_cut_off_1 = smooth_light(simDR_fuel_cut_off_1,fuel_cut_off_1)
-    fuel_cut_off_2 = smooth_light(simDR_fuel_cut_off_2,fuel_cut_off_2)
-    fuel_cut_off_3 = smooth_light(simDR_fuel_cut_off_3,fuel_cut_off_3)
-    fuel_level_automat = smooth_light(simDR_fuel_level_automat,fuel_level_automat)
-    skv_overheat = smooth_light(simDR_skv_overheat,skv_overheat)
-    eng_hydr_fail_1 = smooth_light(simDR_eng_hydr_fail_1,eng_hydr_fail_1)
-    eng_hydr_fail_2 = smooth_light(simDR_eng_hydr_fail_2,eng_hydr_fail_2)
-    eng_hydr_fail_3 = smooth_light(simDR_eng_hydr_fail_3,eng_hydr_fail_3)
-    eng_hydr_fail_4 = smooth_light(simDR_eng_hydr_fail_4,eng_hydr_fail_4)
-    skv_overpress_left = smooth_light(simDR_skv_overpress_left,skv_overpress_left)
-    skv_overpress_right = smooth_light(simDR_skv_overpress_right,skv_overpress_right)
-    skv_bleed_fail_1 = smooth_light(simDR_skv_bleed_fail_1,skv_bleed_fail_1)
-    skv_bleed_fail_2 = smooth_light(simDR_skv_bleed_fail_2,skv_bleed_fail_2)
-    skv_bleed_fail_3 = smooth_light(simDR_skv_bleed_fail_3,skv_bleed_fail_3)
-    skv_tail_temp = smooth_light(simDR_skv_tail_temp,skv_tail_temp)
-    skv_bleed_closed_1 = smooth_light(simDR_skv_bleed_closed_1,skv_bleed_closed_1)
-    skv_bleed_closed_2 = smooth_light(simDR_skv_bleed_closed_2,skv_bleed_closed_2)
-    skv_bleed_closed_3 = smooth_light(simDR_skv_bleed_closed_3,skv_bleed_closed_3)
-    apd_work_1 = smooth_light(simDR_apd_work_1,apd_work_1)
-    apd_work_2 = smooth_light(simDR_apd_work_2,apd_work_2)
-    apd_work_3 = smooth_light(simDR_apd_work_3,apd_work_3)
-    close_toilet = smooth_light(simDR_close_toilet,close_toilet)
-    srd_low_press = smooth_light(simDR_srd_low_press,srd_low_press)
-    srd_overpress = smooth_light(simDR_srd_overpress,srd_overpress)
-    soi_ice_detected = smooth_light(simDR_soi_ice_detected,soi_ice_detected)
-    soi_work = smooth_light(simDR_soi_work,soi_work)
-    tail_temp_high = smooth_light(simDR_tail_temp_high,tail_temp_high)
-    lavatory_heat = smooth_light(simDR_lavatory_heat,lavatory_heat)
-    galley_heat = smooth_light(simDR_galley_heat,galley_heat)
-    turn_on_aux = smooth_light(simDR_turn_on_aux,turn_on_aux)
-    tks_contr_fail = smooth_light(simDR_tks_contr_fail,tks_contr_fail)
-    light_fuel_pump_1 = smooth_light(simDR_light_fuel_pump_1,light_fuel_pump_1)
-    light_fuel_pump_2 = smooth_light(simDR_light_fuel_pump_2,light_fuel_pump_2)
-    light_fuel_pump_3 = smooth_light(simDR_light_fuel_pump_3,light_fuel_pump_3)
-    light_fuel_pump_4 = smooth_light(simDR_light_fuel_pump_4,light_fuel_pump_4)
-    light_fuel_pump_10 = smooth_light(simDR_light_fuel_pump_10,light_fuel_pump_10)
-    light_fuel_pump_11 = smooth_light(simDR_light_fuel_pump_11,light_fuel_pump_11)
-    light_fuel_pump_left_5 = smooth_light(simDR_light_fuel_pump_left_5,light_fuel_pump_left_5)
-    light_fuel_pump_left_6 = smooth_light(simDR_light_fuel_pump_left_6,light_fuel_pump_left_6)
-    light_fuel_pump_left_7 = smooth_light(simDR_light_fuel_pump_left_7,light_fuel_pump_left_7)
-    light_fuel_pump_left_8 = smooth_light(simDR_light_fuel_pump_left_8,light_fuel_pump_left_8)
-    light_fuel_pump_left_9 = smooth_light(simDR_light_fuel_pump_left_9,light_fuel_pump_left_9)
-    light_fuel_pump_right_5 = smooth_light(simDR_light_fuel_pump_right_5,light_fuel_pump_right_5)
-    light_fuel_pump_right_6 = smooth_light(simDR_light_fuel_pump_right_6,light_fuel_pump_right_6)
-    light_fuel_pump_right_7 = smooth_light(simDR_light_fuel_pump_right_7,light_fuel_pump_right_7)
-    light_fuel_pump_right_8 = smooth_light(simDR_light_fuel_pump_right_8,light_fuel_pump_right_8)
-    light_fuel_pump_right_9 = smooth_light(simDR_light_fuel_pump_right_9,light_fuel_pump_right_9) 
-	stp_eng1_temp_podsh = smooth_light(simDR_stp_1,stp_eng1_temp_podsh)
-	stp_eng2_temp_podsh = smooth_light(simDR_stp_2,stp_eng2_temp_podsh)
-	stp_eng3_temp_podsh = smooth_light(simDR_stp_3,stp_eng3_temp_podsh)
-	to_elevator =  smooth_light(simDR_to_elevator,to_elevator)
-	slats_extended =  smooth_light(simDR_slats_extended,slats_extended)
-    stab_work =  smooth_light(simDR_stab_work,stab_work)
-    to_rudder =  smooth_light(simDR_to_rudder,to_rudder)
+local function step_smooth(target, cur, factor)
+    if target >= 0.999 and cur >= 0.99 then
+        return 1
+    elseif target <= 0.001 and cur <= 0.01 then
+        return 0
+    else
+        return cur + ((target - cur) * factor)
+    end
 end
 
-function new_lights2()
-    if simDR_fire_place > 0 and simDR_fire_main_switch > 0 and simDR_bus27_volt > 5 and azs_fireext1 < 1 and azs_fireext2 < 1 then
-        if simDR_fire_eng_1 > 0 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-        elseif simDR_fire_eng_2 > 0 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-        elseif simDR_fire_eng_3 > 0 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-        elseif simDR_fire_apu > 0 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-        end
-    elseif simDR_fire_main_switch > 0 and simDR_bus27_volt > 5 then
-        if simDR_smoke_1 > 0 then
-          if simDR_smoke_1_but < 1 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-          end
-        elseif simDR_smoke_2 > 0 then
-          if simDR_smoke_2_but < 1 then
-            fire_switch_loc = 1
-            simDR_fire = 1
-          end
-        elseif simDR_lamp_test_fire > 0 then
-            fire_switch_loc = 1
+function new_lights()
+    local dt = _get(_dref_passed)
+    local f1 = _min(1.0, 11 * dt)
+    _factors[1] = f1
+    _factors[2] = _min(1.0, 8.5 * dt)
+    _factors[3] = _min(1.0, 5 * dt)
+    _factors[4] = _min(1.0, 17.5 * dt)
+
+    for i = 1, _n_entries do
+        local e = _smooth_entries[i]
+        local sref = e[1]
+        local target
+        if sref then
+            target = _get(sref)
         else
-            fire_switch_loc = 0
+            local sp = e[5]
+            target = sp:__get()
+            if sp.dref then e[1] = sp.dref end
         end
-    elseif simDR_lamp_test_fire > 0 and simDR_bus27_volt > 5 then
-        fire_switch_loc = 1
-    else
-        fire_switch_loc = 0
+        local cur = e[4]
+        if target ~= cur then
+            local next_val
+            if cur < 0 then
+                next_val = target
+            elseif target >= 0.999 and cur >= 0.99 then
+                next_val = 1
+            elseif target <= 0.001 and cur <= 0.01 then
+                next_val = 0
+            else
+                next_val = cur + ((target - cur) * _factors[e[3]])
+            end
+            if next_val ~= cur then
+                e[4] = next_val
+                _set(e[2], next_val)
+            end
+        end
+    end
+
+    if fire_switch_loc ~= _cur_fire_switch then
+        local next_val = (_cur_fire_switch < 0) and fire_switch_loc or step_smooth(fire_switch_loc, _cur_fire_switch, f1)
+        if next_val ~= _cur_fire_switch then
+            _cur_fire_switch = next_val
+            _set(_dref_fire_switch_dst, next_val)
+        end
     end
 end
 
 function new_lights3()
-    
-    if simDR_lamp_test_eng > 0 then
-        fuel_2500 = smooth_light(simDR_fuel_2500,fuel_2500)
-    else
-        fuel_2500 = smooth_light(simDR_ofuel_less_2500,fuel_2500)
+    local target = (_get(_dref_lamp_test_eng) > 0) and _get(_dref_fuel_2500_src) or _get(_dref_ofuel_2500_src)
+    if target ~= _cur_fuel_2500 then
+        local next_val = (_cur_fuel_2500 < 0) and target or step_smooth(target, _cur_fuel_2500, _factors[1])
+        if next_val ~= _cur_fuel_2500 then
+            _cur_fuel_2500 = next_val
+            _set(_dref_fuel_2500_dst, next_val)
+        end
     end
 end
 
-
 function after_physics()
     new_lights()
-    --new_lights2()
     new_lights3()
 end

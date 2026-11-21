@@ -99,30 +99,66 @@ function kontur_set()
     end
 end
 
+local _prev_lit_l, _prev_lit_r, _prev_pkp_l, _prev_pkp_r
 function lights_sync()
-    if T154_sync_lights == 1 then
-        simDR_left_panel_c_lit = simDR_left_panel_lit
-        simDR_right_panel_lit = simDR_left_panel_lit
-        simDR_right_panel_c_lit = simDR_left_panel_lit
-        simDR_right_pnppkp_lit = simDR_left_pnppkp_lit
-    elseif T154_sync_lights == 2 then
-        simDR_left_panel_c_lit = simDR_right_panel_lit
-        simDR_right_panel_c_lit = simDR_right_panel_lit
-        simDR_left_panel_lit = simDR_right_panel_lit
-        simDR_left_pnppkp_lit = simDR_right_pnppkp_lit
+    local mode = T154_sync_lights
+    if mode == 1 then
+        local l = simDR_left_panel_lit
+        local p = simDR_left_pnppkp_lit
+        if l ~= _prev_lit_l then
+            _prev_lit_l = l
+            simDR_left_panel_c_lit = l
+            simDR_right_panel_lit = l
+            simDR_right_panel_c_lit = l
+        end
+        if p ~= _prev_pkp_l then
+            _prev_pkp_l = p
+            simDR_right_pnppkp_lit = p
+        end
+    elseif mode == 2 then
+        local r = simDR_right_panel_lit
+        local p = simDR_right_pnppkp_lit
+        if r ~= _prev_lit_r then
+            _prev_lit_r = r
+            simDR_left_panel_c_lit = r
+            simDR_right_panel_c_lit = r
+            simDR_left_panel_lit = r
+        end
+        if p ~= _prev_pkp_r then
+            _prev_pkp_r = p
+            simDR_left_pnppkp_lit = p
+        end
     end
 end
 
+local _prev_vd15_l, _prev_vd15_r, _prev_vbe_l, _prev_vbe_r
 function baro_sync()
-    if T154_sync_baro == 1 then
-      simDR_vd15_r = simDR_vd15_l
-      simDR_vd15_e = simDR_vd15_l
-      simDR_vbe_r = simDR_vbe_l
-    elseif T154_sync_baro == 2 then
-      simDR_vd15_l = simDR_vd15_r
-      simDR_vd15_e = simDR_vd15_r
-      simDR_vbe_l = simDR_vbe_r
-      simDR_uvid = simDR_vbe_r
+    local mode = T154_sync_baro
+    if mode == 1 then
+        local vd = simDR_vd15_l
+        local vb = simDR_vbe_l
+        if vd ~= _prev_vd15_l then
+            _prev_vd15_l = vd
+            simDR_vd15_r = vd
+            simDR_vd15_e = vd
+        end
+        if vb ~= _prev_vbe_l then
+            _prev_vbe_l = vb
+            simDR_vbe_r = vb
+        end
+    elseif mode == 2 then
+        local vd = simDR_vd15_r
+        local vb = simDR_vbe_r
+        if vd ~= _prev_vd15_r then
+            _prev_vd15_r = vd
+            simDR_vd15_l = vd
+            simDR_vd15_e = vd
+        end
+        if vb ~= _prev_vbe_r then
+            _prev_vbe_r = vb
+            simDR_vbe_l = vb
+            simDR_uvid = vb
+        end
     end
 end
 
@@ -599,9 +635,15 @@ local setSimConfig=false
 
 function hasSimConfig()
 	if T154_newsimconfig_data==1 then
-		if string.len(T154_simconfig_data) > 1 then
-			simConfigData["data"] = json.decode(T154_simconfig_data)
-			setSimConfig=true
+		local raw = T154_simconfig_data
+		if type(raw) == "string" and string.len(raw) > 1 and string.sub(raw, 1, 1) == "{" then
+			local ok, decoded = pcall(json.decode, raw)
+			if ok and decoded then
+				simConfigData["data"] = decoded
+				setSimConfig=true
+			else
+				return false
+			end
 		else
 			return false
 		end

@@ -12,22 +12,23 @@ components = {
 	
 	},
 --]]	
-	vers {},
+	vers { visible = false },
 	
-	sc_controls {}, -- управление через SmartCopilot
+	sc_controls { visible = false }, -- управление через SmartCopilot
 	
-	achs1 {}, -- часы
-	clock24 {}, -- часы на задней боковой панели
-	mech_aneroid {}, -- мембранные приборы
-	svs {}, -- система СВС
-	termo {}, -- термометры
-	uvid_15fk {}, -- футовый высотомер
-	mach_meters {}, -- измерители числа М
-	uap14 {}, -- указатель АУАСП
-	eup53 {}, -- указатель поворота
-	agr {}, -- резервный авиагоризонт
-	pkp {}, -- левый авиагоризонт
+	achs1 { visible = false }, -- часы
+	clock24 { visible = false }, -- часы на задней боковой панели
+	mech_aneroid { visible = false }, -- мембранные приборы
+	svs { visible = false }, -- система СВС
+	termo { visible = false }, -- термометры
+	uvid_15fk { visible = false }, -- футовый высотомер
+	mach_meters { visible = false }, -- измерители числа М
+	uap14 { visible = false }, -- указатель АУАСП
+	eup53 { visible = false }, -- указатель поворота
+	agr { visible = false }, -- резервный авиагоризонт
+	pkp { visible = false }, -- левый авиагоризонт
 	pkp { -- правый авиагоризонт
+		visible = false,
 		pitch_corr_hdl = globalPropertyf("tu154b2/custom/gauges/ahz/pitch_corr_R"), -- коррекция тангажа на АГР + вправо
 		pkp_on = globalPropertyi("tu154b2/custom/switchers/ovhd/pkp_right_on"), -- выключатель
 		
@@ -59,8 +60,8 @@ components = {
 		fail = globalPropertyi("sim/operation/failures/rel_cop_ahz"),
 		
 	},
-	mgv {}, -- контрольный авиагоризонт без вывода индикации
-	bkk {}, -- блок контроля кренов БКК
+	mgv { visible = false }, -- контрольный авиагоризонт без вывода индикации
+	bkk { visible = false }, -- блок контроля кренов БКК
 	
 	-- electronic altimeter
 	vbe_altimeter { -- левый электронный высотомер
@@ -88,9 +89,10 @@ components = {
 		h_push = globalPropertyi("sim/custom/gauges/alt/vbe_right_h_push"),
 	},
 	
-	rv5 {},
+	rv5 { visible = false },
 	
 	rv5 {
+		visible = false,
 		altitude = globalPropertyf("sim/cockpit2/gauges/indicators/radio_altimeter_height_ft_copilot"),  -- altitude, measured by gauge
 		dh_set = globalPropertyf("tu154b2/custom/gauges/alt/radioalt_dh_right"),  -- DH angle
 		test_btn = globalPropertyf("tu154b2/custom/gauges/alt/radioalt_button_right"),  -- DH angle
@@ -112,7 +114,7 @@ components = {
 		position = {12, 762, 195, 84},
 	},
 	
-	door_panel {}, -- индкаторы дверей и люков
+	door_panel { visible = false }, -- индкаторы дверей и люков
 	
 	tcas {
 		position = {0, 0, 2048, 2048},
@@ -122,11 +124,12 @@ components = {
 		position = {1034, 1270, 666, 513},
 	},
 
-	tks {},
+	tks { visible = false },
 	
-	pnp {}, -- ПНП КВС
+	pnp { visible = false }, -- ПНП КВС
 	
 	pnp { -- ПНП 2П
+		visible = false,
 		gauge_num = 1, -- right
 		course_ga = globalPropertyf("tu154b2/custom/tks/course_ga_2"), -- курс на ГА
 		course_bgmk = globalPropertyf("tu154b2/custom/tks/course_bgmk_2"), -- курс на БГМК
@@ -168,9 +171,10 @@ components = {
 	
 	}, 
 	
-	rmi {}, -- radiocompas Cpt
+	rmi { visible = false }, -- radiocompas Cpt
 	
 	rmi {
+		visible = false,
 	
 		-- sources
 		course_bgmk = globalPropertyf("tu154b2/custom/tks/course_bgmk_1"), -- курс на БГМК
@@ -185,11 +189,11 @@ components = {
 	
 	},
 	
-	diss {}, -- dopler's system
+	diss { visible = false }, -- dopler's system
 	
-	usvp {}, -- true and ground speed
+	usvp { visible = false }, -- true and ground speed
 	
-	rsbn {}, -- short range radio navigation system
+	rsbn { visible = false }, -- short range radio navigation system
 	
 	radio { -- radio panel
 		position = {0, 0, 2048, 2048},
@@ -198,23 +202,23 @@ components = {
 	
 	nvu {}, -- navigation calculator
 	
-	absu {}, -- autopilot
+	absu { visible = false }, -- autopilot
 	
-	misc_lamps {}, -- various lamps
+	misc_lamps { visible = false }, -- various lamps
 	
 	radar {
 		position = {0, 0, 2048, 2048},
 	},
 	
-	vent {},
+	vent { visible = false },
 	
-	water_panel {},
+	water_panel { visible = false },
 	
-	gns430 {},
+	gns430 { visible = false },
 	
 	-- --ins_test {},
 	
-	misc_fails {},
+	misc_fails { visible = false },
 	
 	nav_draw {
 		position = {2067, 1660, 500, 400},

@@ -22,33 +22,33 @@ end
 simDR_lat		= find_dataref("sim/flightmodel/position/latitude")
 simDR_lon		= find_dataref("sim/flightmodel/position/longitude")
 
-fork = find_dataref("sim/custom/t154_efb/fork_result") 
-dep_icao = find_dataref("sim/custom/t154_efb/fork_dep") 
-arr_icao = find_dataref("sim/custom/t154_efb/fork_arr") 
-wx_icao = find_dataref("sim/custom/t154_efb/wx_icao") 
+fork = find_dataref("sim/custom/t154_efb2/fork_result") 
+dep_icao = find_dataref("sim/custom/t154_efb2/fork_dep") 
+arr_icao = find_dataref("sim/custom/t154_efb2/fork_arr") 
+wx_icao = find_dataref("sim/custom/t154_efb2/wx_icao") 
 
-icao_dep_1 = find_dataref("sim/custom/t154_efb/fork_dep1") 
-icao_dep_2 = find_dataref("sim/custom/t154_efb/fork_dep2") 
-icao_dep_3 = find_dataref("sim/custom/t154_efb/fork_dep3") 
-icao_dep_4 = find_dataref("sim/custom/t154_efb/fork_dep4") 
-icao_arr_1 = find_dataref("sim/custom/t154_efb/fork_arr1") 
-icao_arr_2 = find_dataref("sim/custom/t154_efb/fork_arr2") 
-icao_arr_3 = find_dataref("sim/custom/t154_efb/fork_arr3") 
-icao_arr_4 = find_dataref("sim/custom/t154_efb/fork_arr4") 
-icao_wx_1 = find_dataref("sim/custom/t154_efb/wx_icao1") 
-icao_wx_2 = find_dataref("sim/custom/t154_efb/wx_icao2") 
-icao_wx_3 = find_dataref("sim/custom/t154_efb/wx_icao3") 
-icao_wx_4 = find_dataref("sim/custom/t154_efb/wx_icao4") 
+icao_dep_1 = find_dataref("sim/custom/t154_efb2/fork_dep1") 
+icao_dep_2 = find_dataref("sim/custom/t154_efb2/fork_dep2") 
+icao_dep_3 = find_dataref("sim/custom/t154_efb2/fork_dep3") 
+icao_dep_4 = find_dataref("sim/custom/t154_efb2/fork_dep4") 
+icao_arr_1 = find_dataref("sim/custom/t154_efb2/fork_arr1") 
+icao_arr_2 = find_dataref("sim/custom/t154_efb2/fork_arr2") 
+icao_arr_3 = find_dataref("sim/custom/t154_efb2/fork_arr3") 
+icao_arr_4 = find_dataref("sim/custom/t154_efb2/fork_arr4") 
+icao_wx_1 = find_dataref("sim/custom/t154_efb2/wx_icao1") 
+icao_wx_2 = find_dataref("sim/custom/t154_efb2/wx_icao2") 
+icao_wx_3 = find_dataref("sim/custom/t154_efb2/wx_icao3") 
+icao_wx_4 = find_dataref("sim/custom/t154_efb2/wx_icao4") 
 
 
 
-wx_result_1 = find_dataref("sim/custom/t154_efb/wx_result_1") 
-wx_result_2 = find_dataref("sim/custom/t154_efb/wx_result_2") 
-wx_result_3 = find_dataref("sim/custom/t154_efb/wx_result_3") 
-wx_result_4 = find_dataref("sim/custom/t154_efb/wx_result_4") 
-kbd_popup = deferred_dataref("sim/custom/t154_efb/kbp_popup", "number") 
-kbd_select = deferred_dataref("sim/custom/t154_efb/kbp_select", "number") 
-qfe_elev = deferred_dataref("sim/custom/t154_efb/qfe_elev", "number") 
+wx_result_1 = find_dataref("sim/custom/t154_efb2/wx_result_1") 
+wx_result_2 = find_dataref("sim/custom/t154_efb2/wx_result_2") 
+wx_result_3 = find_dataref("sim/custom/t154_efb2/wx_result_3") 
+wx_result_4 = find_dataref("sim/custom/t154_efb2/wx_result_4") 
+kbd_popup = deferred_dataref("sim/custom/t154_efb2/kbp_popup", "number") 
+kbd_select = deferred_dataref("sim/custom/t154_efb2/kbp_select", "number") 
+qfe_elev = deferred_dataref("sim/custom/t154_efb2/qfe_elev", "number") 
 
 
 icao_dep_1 = 1
@@ -93,27 +93,54 @@ end
 --run_at_interval(debug, 5.0)
 
 
+local _prev_d1, _prev_d2, _prev_d3, _prev_d4
+local _prev_a1, _prev_a2, _prev_a3, _prev_a4
+local _prev_w1, _prev_w2, _prev_w3, _prev_w4
+
 function icao()
-	icao_dep_1 = math.floor(icao_dep_1)
-	icao_dep_2 = math.floor(icao_dep_2)
-	icao_dep_3 = math.floor(icao_dep_3)
-	icao_dep_4 = math.floor(icao_dep_4)
-	icao_arr_1 = math.floor(icao_arr_1)
-	icao_arr_2 = math.floor(icao_arr_2)
-	icao_arr_3 = math.floor(icao_arr_3)
-	icao_arr_4 = math.floor(icao_arr_4)
-	icao_wx_1 = math.floor(icao_wx_1)
-	icao_wx_2 = math.floor(icao_wx_2)
-	icao_wx_3 = math.floor(icao_wx_3)
-	icao_wx_4 = math.floor(icao_wx_4)
-	if icao_dep_1 > -1 and icao_dep_2 > -1 and icao_dep_3 > -1 and icao_dep_4 > -1 and icao_dep_1 < 27 and icao_dep_2 < 27 and icao_dep_3 < 27 and icao_dep_4 < 27 then
-    	dep_icao=string.format(letters[icao_dep_1] .. letters[icao_dep_2] .. letters[icao_dep_3] .. letters[icao_dep_4])
+	local d1 = math.floor(icao_dep_1)
+	local d2 = math.floor(icao_dep_2)
+	local d3 = math.floor(icao_dep_3)
+	local d4 = math.floor(icao_dep_4)
+	if d1 ~= _prev_d1 or d2 ~= _prev_d2 or d3 ~= _prev_d3 or d4 ~= _prev_d4 then
+		_prev_d1, _prev_d2, _prev_d3, _prev_d4 = d1, d2, d3, d4
+		icao_dep_1 = d1
+		icao_dep_2 = d2
+		icao_dep_3 = d3
+		icao_dep_4 = d4
+		if d1 > 0 and d2 > 0 and d3 > 0 and d4 > 0 and d1 < 27 and d2 < 27 and d3 < 27 and d4 < 27 then
+			dep_icao = letters[d1] .. letters[d2] .. letters[d3] .. letters[d4]
+		end
 	end
-	if icao_arr_1 > -1 and icao_arr_2 > -1 and icao_arr_3 > -1 and icao_arr_4 > -1 and icao_arr_1 < 27 and icao_arr_2 < 27 and icao_arr_3 < 27 and icao_arr_4 < 27 then
-    	arr_icao=string.format(letters[icao_arr_1] .. letters[icao_arr_2] .. letters[icao_arr_3] .. letters[icao_arr_4])
+
+	local a1 = math.floor(icao_arr_1)
+	local a2 = math.floor(icao_arr_2)
+	local a3 = math.floor(icao_arr_3)
+	local a4 = math.floor(icao_arr_4)
+	if a1 ~= _prev_a1 or a2 ~= _prev_a2 or a3 ~= _prev_a3 or a4 ~= _prev_a4 then
+		_prev_a1, _prev_a2, _prev_a3, _prev_a4 = a1, a2, a3, a4
+		icao_arr_1 = a1
+		icao_arr_2 = a2
+		icao_arr_3 = a3
+		icao_arr_4 = a4
+		if a1 > 0 and a2 > 0 and a3 > 0 and a4 > 0 and a1 < 27 and a2 < 27 and a3 < 27 and a4 < 27 then
+			arr_icao = letters[a1] .. letters[a2] .. letters[a3] .. letters[a4]
+		end
 	end
-	if icao_wx_1 > 0 and icao_wx_2 > 0 and icao_wx_3 > 0 and icao_wx_4 > 0 and icao_wx_1 < 27 and icao_wx_2 < 27 and icao_wx_3 < 27 and icao_wx_4 < 27 then
-    	wx_icao=string.format(letters[icao_wx_1]..letters[icao_wx_2]..letters[icao_wx_3]..letters[icao_wx_4])
+
+	local w1 = math.floor(icao_wx_1)
+	local w2 = math.floor(icao_wx_2)
+	local w3 = math.floor(icao_wx_3)
+	local w4 = math.floor(icao_wx_4)
+	if w1 ~= _prev_w1 or w2 ~= _prev_w2 or w3 ~= _prev_w3 or w4 ~= _prev_w4 then
+		_prev_w1, _prev_w2, _prev_w3, _prev_w4 = w1, w2, w3, w4
+		icao_wx_1 = w1
+		icao_wx_2 = w2
+		icao_wx_3 = w3
+		icao_wx_4 = w4
+		if w1 > 0 and w2 > 0 and w3 > 0 and w4 > 0 and w1 < 27 and w2 < 27 and w3 < 27 and w4 < 27 then
+			wx_icao = letters[w1] .. letters[w2] .. letters[w3] .. letters[w4]
+		end
 	end
 end
 
@@ -1523,34 +1550,63 @@ function efb_key_Z_CMDhandler(phase, duration)
 end
 
 
-efb_key_a_CMD = deferred_command("t154_efb/efb_key_a", "EFB KEY A", efb_key_A_CMDhandler)
-efb_key_b_CMD = deferred_command("t154_efb/efb_key_b", "EFB KEY B", efb_key_B_CMDhandler)
-efb_key_c_CMD = deferred_command("t154_efb/efb_key_c", "EFB KEY C", efb_key_C_CMDhandler)
-efb_key_d_CMD = deferred_command("t154_efb/efb_key_d", "EFB KEY D", efb_key_D_CMDhandler)
-efb_key_e_CMD = deferred_command("t154_efb/efb_key_e", "EFB KEY E", efb_key_E_CMDhandler)
-efb_key_f_CMD = deferred_command("t154_efb/efb_key_f", "EFB KEY F", efb_key_F_CMDhandler)
-efb_key_g_CMD = deferred_command("t154_efb/efb_key_g", "EFB KEY G", efb_key_G_CMDhandler)
-efb_key_h_CMD = deferred_command("t154_efb/efb_key_h", "EFB KEY H", efb_key_H_CMDhandler)
-efb_key_i_CMD = deferred_command("t154_efb/efb_key_i", "EFB KEY I", efb_key_I_CMDhandler)
-efb_key_j_CMD = deferred_command("t154_efb/efb_key_j", "EFB KEY J", efb_key_J_CMDhandler)
-efb_key_k_CMD = deferred_command("t154_efb/efb_key_k", "EFB KEY K", efb_key_K_CMDhandler)
-efb_key_l_CMD = deferred_command("t154_efb/efb_key_l", "EFB KEY L", efb_key_L_CMDhandler)
-efb_key_m_CMD = deferred_command("t154_efb/efb_key_m", "EFB KEY M", efb_key_M_CMDhandler)
-efb_key_n_CMD = deferred_command("t154_efb/efb_key_n", "EFB KEY N", efb_key_N_CMDhandler)
-efb_key_o_CMD = deferred_command("t154_efb/efb_key_o", "EFB KEY O", efb_key_O_CMDhandler)
-efb_key_p_CMD = deferred_command("t154_efb/efb_key_p", "EFB KEY P", efb_key_P_CMDhandler)
-efb_key_q_CMD = deferred_command("t154_efb/efb_key_q", "EFB KEY Q", efb_key_Q_CMDhandler)
-efb_key_r_CMD = deferred_command("t154_efb/efb_key_r", "EFB KEY R", efb_key_R_CMDhandler)
-efb_key_s_CMD = deferred_command("t154_efb/efb_key_s", "EFB KEY S", efb_key_S_CMDhandler)
-efb_key_t_CMD = deferred_command("t154_efb/efb_key_t", "EFB KEY T", efb_key_T_CMDhandler)
-efb_key_u_CMD = deferred_command("t154_efb/efb_key_u", "EFB KEY U", efb_key_U_CMDhandler)
-efb_key_v_CMD = deferred_command("t154_efb/efb_key_v", "EFB KEY V", efb_key_V_CMDhandler)
-efb_key_w_CMD = deferred_command("t154_efb/efb_key_w", "EFB KEY W", efb_key_W_CMDhandler)
-efb_key_x_CMD = deferred_command("t154_efb/efb_key_x", "EFB KEY X", efb_key_X_CMDhandler)
-efb_key_y_CMD = deferred_command("t154_efb/efb_key_y", "EFB KEY Y", efb_key_Y_CMDhandler)
-efb_key_z_CMD = deferred_command("t154_efb/efb_key_z", "EFB KEY Z", efb_key_Z_CMDhandler)
-calc_fork_CMD = deferred_command("t154_efb/calc_fork", "EFB CALC FORK", calc_fork_CMDhandler)
-wxr_req_CMD = deferred_command("t154_efb/wxr_req", "EFB WXR req", wxr_req_CMDhandler)
+efb_key_a_CMD = deferred_command("t154_efb2/efb_key_a", "EFB KEY A", efb_key_A_CMDhandler)
+efb_key_b_CMD = deferred_command("t154_efb2/efb_key_b", "EFB KEY B", efb_key_B_CMDhandler)
+efb_key_c_CMD = deferred_command("t154_efb2/efb_key_c", "EFB KEY C", efb_key_C_CMDhandler)
+efb_key_d_CMD = deferred_command("t154_efb2/efb_key_d", "EFB KEY D", efb_key_D_CMDhandler)
+efb_key_e_CMD = deferred_command("t154_efb2/efb_key_e", "EFB KEY E", efb_key_E_CMDhandler)
+efb_key_f_CMD = deferred_command("t154_efb2/efb_key_f", "EFB KEY F", efb_key_F_CMDhandler)
+efb_key_g_CMD = deferred_command("t154_efb2/efb_key_g", "EFB KEY G", efb_key_G_CMDhandler)
+efb_key_h_CMD = deferred_command("t154_efb2/efb_key_h", "EFB KEY H", efb_key_H_CMDhandler)
+efb_key_i_CMD = deferred_command("t154_efb2/efb_key_i", "EFB KEY I", efb_key_I_CMDhandler)
+efb_key_j_CMD = deferred_command("t154_efb2/efb_key_j", "EFB KEY J", efb_key_J_CMDhandler)
+efb_key_k_CMD = deferred_command("t154_efb2/efb_key_k", "EFB KEY K", efb_key_K_CMDhandler)
+efb_key_l_CMD = deferred_command("t154_efb2/efb_key_l", "EFB KEY L", efb_key_L_CMDhandler)
+efb_key_m_CMD = deferred_command("t154_efb2/efb_key_m", "EFB KEY M", efb_key_M_CMDhandler)
+efb_key_n_CMD = deferred_command("t154_efb2/efb_key_n", "EFB KEY N", efb_key_N_CMDhandler)
+efb_key_o_CMD = deferred_command("t154_efb2/efb_key_o", "EFB KEY O", efb_key_O_CMDhandler)
+efb_key_p_CMD = deferred_command("t154_efb2/efb_key_p", "EFB KEY P", efb_key_P_CMDhandler)
+efb_key_q_CMD = deferred_command("t154_efb2/efb_key_q", "EFB KEY Q", efb_key_Q_CMDhandler)
+efb_key_r_CMD = deferred_command("t154_efb2/efb_key_r", "EFB KEY R", efb_key_R_CMDhandler)
+efb_key_s_CMD = deferred_command("t154_efb2/efb_key_s", "EFB KEY S", efb_key_S_CMDhandler)
+efb_key_t_CMD = deferred_command("t154_efb2/efb_key_t", "EFB KEY T", efb_key_T_CMDhandler)
+efb_key_u_CMD = deferred_command("t154_efb2/efb_key_u", "EFB KEY U", efb_key_U_CMDhandler)
+efb_key_v_CMD = deferred_command("t154_efb2/efb_key_v", "EFB KEY V", efb_key_V_CMDhandler)
+efb_key_w_CMD = deferred_command("t154_efb2/efb_key_w", "EFB KEY W", efb_key_W_CMDhandler)
+efb_key_x_CMD = deferred_command("t154_efb2/efb_key_x", "EFB KEY X", efb_key_X_CMDhandler)
+efb_key_y_CMD = deferred_command("t154_efb2/efb_key_y", "EFB KEY Y", efb_key_Y_CMDhandler)
+efb_key_z_CMD = deferred_command("t154_efb2/efb_key_z", "EFB KEY Z", efb_key_Z_CMDhandler)
+calc_fork_CMD = deferred_command("t154_efb2/calc_fork", "EFB CALC FORK", calc_fork_CMDhandler)
+wxr_req_CMD = deferred_command("t154_efb2/wxr_req", "EFB WXR req", wxr_req_CMDhandler)
+
+-- efb_key_a_CMD = find_command("t154_efb2/efb_key_a")
+-- efb_key_b_CMD = find_command("t154_efb2/efb_key_b")
+-- efb_key_c_CMD = find_command("t154_efb2/efb_key_c")
+-- efb_key_d_CMD = find_command("t154_efb2/efb_key_d")
+-- efb_key_e_CMD = find_command("t154_efb2/efb_key_e")
+-- efb_key_f_CMD = find_command("t154_efb2/efb_key_f")
+-- efb_key_g_CMD = find_command("t154_efb2/efb_key_g")
+-- efb_key_h_CMD = find_command("t154_efb2/efb_key_h")
+-- efb_key_i_CMD = find_command("t154_efb2/efb_key_i")
+-- efb_key_j_CMD = find_command("t154_efb2/efb_key_j")
+-- efb_key_k_CMD = find_command("t154_efb2/efb_key_k")
+-- efb_key_l_CMD = find_command("t154_efb2/efb_key_l")
+-- efb_key_m_CMD = find_command("t154_efb2/efb_key_m")
+-- efb_key_n_CMD = find_command("t154_efb2/efb_key_n")
+-- efb_key_o_CMD = find_command("t154_efb2/efb_key_o")
+-- efb_key_p_CMD = find_command("t154_efb2/efb_key_p")
+-- efb_key_q_CMD = find_command("t154_efb2/efb_key_q")
+-- efb_key_r_CMD = find_command("t154_efb2/efb_key_r")
+-- efb_key_s_CMD = find_command("t154_efb2/efb_key_s")
+-- efb_key_t_CMD = find_command("t154_efb2/efb_key_t")
+-- efb_key_u_CMD = find_command("t154_efb2/efb_key_u")
+-- efb_key_v_CMD = find_command("t154_efb2/efb_key_v")
+-- efb_key_w_CMD = find_command("t154_efb2/efb_key_w")
+-- efb_key_x_CMD = find_command("t154_efb2/efb_key_x")
+-- efb_key_y_CMD = find_command("t154_efb2/efb_key_y")
+-- efb_key_z_CMD = find_command("t154_efb2/efb_key_z")
+-- calc_fork_CMD = find_command("t154_efb2/calc_fork")
+-- wxr_req_CMD = find_command("t154_efb2/wxr_req",)
 
 function coord_icao(icao)
     local BUFSIZE = 2^13  --8K
@@ -1635,31 +1691,7 @@ function wxr_icao(icao)
 end
 
 function tu154_find_path()
-	local i = 0
-	local j = 0
-	local k = 0
-	local ii = 0
-	local jj = 0
-	local line = ""
-	file_path = ""
-	
-	local file_name = "Log.txt"
-	local file_navdata = io.open(file_name, "r")
-	if file_navdata ~= nil then
-		line = file_navdata:read()
-		while line do
-			ii,jj = string.find(line, "/plugins/xtlua/")
-			if ii ~= nil then
-				i,j = string.find(line, "/Aircraft/")
-				if i ~= nil then
-					file_path = string.sub(line, i+1, ii)
-					break
-				end
-			end
-			line = file_navdata:read()
-		end
-		file_navdata:close()
-	end
+	file_path = sasl.getAircraftPath() .. "/"
 end
 
 function read_mag_declination()

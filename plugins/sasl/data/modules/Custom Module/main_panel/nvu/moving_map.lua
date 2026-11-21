@@ -186,6 +186,16 @@ local MANUAL_CURSOR_SPEED = 300   -- Manual cursor speed in mm/sec when using bu
 local TILE_HEIGHT = 4096
 local NUM_TILES = math.ceil(PA3_MAP_HEIGHT / TILE_HEIGHT)
 local pa3_map_tiles = {}
+local pa3_tiles_created = false
+
+local function ensurePA3Tiles()
+    if pa3_tiles_created then return end
+    for i = 1, NUM_TILES do
+        pa3_map_tiles[i] = sasl.gl.createRenderTarget(PA3_MAP_WIDTH, TILE_HEIGHT)
+    end
+    pa3_tiles_created = true
+    sasl.logDebug("PA-3: Lazy-created " .. NUM_TILES .. " render target tiles")
+end
 
 -- Map dirty flag - when true, tiles need to be redrawn
 -- Set to true initially so map renders on first frame
@@ -221,6 +231,10 @@ local save_scroll_cmd = sasl.createCommand("tu154b2/custom/nvu/pa3/save_scroll",
 pa3_save_scroll = sasl.appendMenuItemWithCommand(pa3_menu, "Save current scroll to image", save_scroll_cmd)
 sasl.registerCommandHandler(save_scroll_cmd, 0, function(phase)
     if phase == SASL_COMMAND_END then
+        if not pa3_tiles_created then
+            sasl.logWarning("PA-3: Cannot save scroll, map tiles not initialized")
+            return
+        end
         local path = sasl.getAircraftPath() .. "/pa3/nvu_map.png"
 
         -- pa3_map_tiles is array of render target IDs
@@ -274,6 +288,7 @@ local function activateCustomScroll(index)
         pa3_custom_scroll = nil
     end
 
+    ensurePA3Tiles()
     local ok, err = stb_stitch.loadToRenderTargets(
         scrollPath,
         pa3_map_tiles,
@@ -287,6 +302,7 @@ local function activateCustomScroll(index)
         local metadata_file = io.open(metadataPath, "r")
         if metadata_file then
             local metadata = json.decode(metadata_file:read("*all"))
+            metadata_file:close()
             -- import marks
             PA3.Configuration.Marks = metadata.marks or {}
             sasl.logDebug("PA-3: Loaded custom scroll metadata for " .. scrollName)
@@ -2408,7 +2424,10 @@ sasl.gl.loadShader(map_shader, "pa3_handdrawn_vert.glsl", SHADER_TYPE_VERTEX)
 sasl.gl.linkShaderProgram(map_shader)
 
 function drawMap()
-    -- Skip rendering if map doesn't need redraw (already rendered to tiles)
+    -- Skip rendering if PA-3 is hidden/disabled or map doesn't need redraw
+    if get(cockpit_80s) ~= 0 or get(PA_off) ~= 0 then
+        return
+    end
     if not mapNeedsRedraw then
         return
     end
@@ -2417,6 +2436,7 @@ function drawMap()
     if PA3.isCustomScrollActive then
         return
     else
+        ensurePA3Tiles()
         -- Procedural: render each tile with offset
         for i = 1, NUM_TILES do
             sasl.gl.setRenderTarget(pa3_map_tiles[i])
@@ -2594,6 +2614,7 @@ function onMouseDown(component, x, y, button)
 end
 
 function draw()
+    if not pa3_tiles_created then return end
     if get(cockpit_80s) == 0 and get(PA_off)==0 then -- we draw only if 80s variant is chosen, because the moving map overlaps the Kontur
         if isNonLitStage() then
             local scroll_pos = get(PA3.Scroll)
@@ -2618,12 +2639,7 @@ function draw()
 end
 
 function onModuleInit()
-    --updateMarks()
-    for i = 1, NUM_TILES do
-        pa3_map_tiles[i] = sasl.gl.createRenderTarget(PA3_MAP_WIDTH, TILE_HEIGHT)
-    end
-    sasl.logDebug("Tiles created")
-    sasl.logDebug("Tiles num: " .. NUM_TILES)
+    -- Render target tiles are lazy-allocated in ensurePA3Tiles() when PA-3 is active
     PA3.ScrollPos = 600
     stb_stitch:init()
     -- Initialize navaid cache
@@ -2631,7 +2647,10 @@ function onModuleInit()
 end
 
 function onModuleDone()
-    for i = 1, NUM_TILES do
-        sasl.gl.destroyRenderTarget(pa3_map_tiles[i])
+    if pa3_tiles_created then
+        for i = 1, NUM_TILES do
+            sasl.gl.destroyRenderTarget(pa3_map_tiles[i])
+        end
+        pa3_tiles_created = false
     end
 end

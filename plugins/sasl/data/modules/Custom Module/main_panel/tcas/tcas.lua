@@ -14,6 +14,7 @@ components = {
 	
 	tcas_logic {
 		position = {0, 0, size[1], size[2]},
+		visible = false,
 	},
 	
 	tcas_gau {
