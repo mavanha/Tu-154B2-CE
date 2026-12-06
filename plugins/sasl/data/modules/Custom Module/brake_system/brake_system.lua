@@ -20,17 +20,10 @@ defineProperty("parkbrake", globalPropertyf("sim/flightmodel/controls/parkbrake"
 defineProperty("parkbrake_2", globalPropertyf("sim/cockpit2/controls/parking_brake_ratio")) -- Parking Brake
 
 
---defineProperty("l_brake_add", globalPropertyf("tu154b2/custom/SC/controls/l_brake_add")) 
---defineProperty("r_brake_add", globalPropertyf("tu154b2/custom/SC/controls/r_brake_add")) 
---defineProperty("parkbrake", globalPropertyf("tu154b2/custom/SC/controls/parkbrake")) 
-
-
-
---[[
-defineProperty("l_brake_add_2", globalPropertyf("sim/cockpit2/controls/left_brake_ratio")) -- Left Brake
-defineProperty("r_brake_add_2", globalPropertyf("sim/cockpit2/controls/right_brake_ratio")) -- Right Brake
-defineProperty("parkbrake_2", globalPropertyf("sim/cockpit2/controls/parking_brake_ratio")) -- Parking Brake
---]]
+defineProperty("pedal_L_input", globalPropertyf("tu154b2/custom/SC/controls/l_brake_add"))
+defineProperty("pedal_L_result", globalPropertyf("tu154b2/custom/brakes/pedal_L_result"))
+defineProperty("pedal_R_input", globalPropertyf("tu154b2/custom/SC/controls/r_brake_add"))
+defineProperty("pedal_R_result", globalPropertyf("tu154b2/custom/brakes/pedal_R_result"))
 
 -- controls
 defineProperty("gear_blocks", globalPropertyf("tu154b2/custom/anim/gear_blocks")) -- Parking Brake
@@ -47,6 +40,8 @@ defineProperty("parking_brake", globalPropertyi("tu154b2/custom/controll/parking
 
 defineProperty("brake_L", globalPropertyf("tu154b2/custom/controlls/brake_L")) -- 
 defineProperty("brake_R", globalPropertyf("tu154b2/custom/controlls/brake_R")) -- 
+defineProperty("brake_FO_L", globalPropertyf("tu154b2/custom/controlls/brake_FO_L")) -- 
+defineProperty("brake_FO_R", globalPropertyf("tu154b2/custom/controlls/brake_FO_R")) -- 
 
 defineProperty("int_brakes_L", globalPropertyf("tu154b2/custom/brakes/int_brakes_L")) -- реальное положение тормоза
 defineProperty("int_brakes_R", globalPropertyf("tu154b2/custom/brakes/int_brakes_R")) -- реальное положение тормоза
@@ -103,7 +98,7 @@ defineProperty("frict", globalPropertyi("sim/weather/runway_friction"))
 defineProperty("pilot_Z", globalPropertyf("sim/aircraft/view/acf_peZ"))
 defineProperty("pilot_X", globalPropertyf("sim/aircraft/view/acf_peX"))
 defineProperty("pilot_head", globalPropertyi("sim/graphics/view/pilots_head_psi"))
-
+role_num = globalPropertyi("tu154b2/custom/crew_role")
 
 
 local rotary_sound_L = loadSample(moduleDirectory .. '/Custom Sounds/plastic_switch_L.wav')
@@ -251,19 +246,13 @@ local termo_right = get(thermo)
 
 
 function regular_brk_hnd(phase)
-    if not crew_control.input_allowed() then
-        sim_brake = 0
-
-        return 0
-    end
-
 	if 1 == phase then -- hold
-		set(parking_brake, 0)
+		if crew_control.input_allowed() then set(parking_brake, 0) end
 		sim_brake = sim_brake + passed
 		if sim_brake > 1 then sim_brake = 1 end
-	else 
+	else
 		sim_brake = 0
-		if get(hascontrol_1) ~= 1 then
+		if not crew_control.active() and get(hascontrol_1) ~= 1 then
 			set(l_brake_add, 0)
 			set(r_brake_add, 0)
 		end
@@ -278,19 +267,13 @@ registerCommandHandler(regular_brk_comm, 0, regular_brk_hnd)
 max_brk_comm = findCommand("sim/flight_controls/brakes_max")
 
 function max_brk_hnd(phase)
-    if not crew_control.input_allowed() then
-        sim_brake = 0
-
-        return 0
-    end
-
 	if 1 == phase then -- hold
-		set(parking_brake, 0)
+		if crew_control.input_allowed() then set(parking_brake, 0) end
 		sim_brake = sim_brake + passed * 4
 		if sim_brake > 1 then sim_brake = 1 end
 	else 
 		sim_brake = 0
-		if get(hascontrol_1) ~= 1 then
+		if not crew_control.active() and get(hascontrol_1) ~= 1 then
 			set(l_brake_add, 0)
 			set(r_brake_add, 0)
 		end
@@ -363,16 +346,10 @@ local left_brk = 0
 local right_brk = 0
 
 function left_brk_cmd_hnd(phase)
-    if not crew_control.input_allowed() then
-        left_brk = 0
-
-        return 0
-    end
-
 	if 1 == phase then -- hold
 		left_brk = left_brk + passed * 2
 		if left_brk > 1 then left_brk = 1 end
-		set(parking_brake, 0)
+		if crew_control.input_allowed() then set(parking_brake, 0) end
 		
 	else 
 		left_brk = 0
@@ -382,16 +359,10 @@ function left_brk_cmd_hnd(phase)
 end
 
 function right_brk_cmd_hnd(phase)
-    if not crew_control.input_allowed() then
-        right_brk = 0
-
-        return 0
-    end
-
 	if 1 == phase then -- hold
 		right_brk = right_brk + passed * 2
 		if right_brk > 1 then right_brk = 1 end
-		set(parking_brake, 0)
+		if crew_control.input_allowed() then set(parking_brake, 0) end
 	else 
 		right_brk = 0
 	end
@@ -460,13 +431,10 @@ function update()
 
     local crew_active = crew_control.active()
     if crew_active then
-        if not crew_control.input_allowed() then
-            sim_brake, left_brk, right_brk = 0, 0, 0
-        end
-
-        brake_1, brake_2 = crew_control.brakes(
-            math.max(brake_1, sim_brake, left_brk),
-            math.max(brake_2, sim_brake, right_brk))
+        set(pedal_L_input, math.max(brake_1, sim_brake, left_brk))
+        set(pedal_R_input, math.max(brake_2, sim_brake, right_brk))
+        brake_1 = get(pedal_L_result)
+        brake_2 = get(pedal_R_result)
     end
 
 	
@@ -633,7 +601,14 @@ function update()
 		set(r_brake_add, math.min(math.max(right_blake*(1-park_lvr),right_blake_emer)*brake_c,max_brake))
 		set(parkbrake_2, park)
 	end
-
+	local role = get(role_num)
+	if role == 0 then
+		set(brake_L, math.max(left_blake, brake_1, park_lvr))
+		set(brake_R, math.max(right_blake, brake_2, park_lvr))
+	elseif role == 1 then
+		set(brake_FO_L, math.max(left_blake, brake_1, park_lvr))
+		set(brake_FO_R, math.max(right_blake, brake_2, park_lvr))
+	end
 	if crew_active and not master then
 		return
 	end
@@ -737,48 +712,14 @@ if have_control then
 	end
 	set(int_brakes_L, math.max(left_blake,park ))
 	set(int_brakes_R, math.max(right_blake, park))
-	--set(parkbrake, park)
 	set(gear2_chock, blocks)
 	set(gear3_chock, blocks)
 	
 	if brake_1 > 0.8 and brake_2 > 0.8 then set(parking_brake, 0) end -- release park lever, if pedals pressed.
 	
-	--print(park_lvr, "  ", park, "  ", get(parkbrake_2))
 	
 end
 
-	--set(parkbrake, 1)
-	
-	
-	-- set pedals animation
-	
-	--local parkAnim = park_lvr
-	--if park == 5 then parkAnim = 0 end
-	
-	set(brake_L, math.max(left_blake, brake_1, park_lvr))
-	set(brake_R, math.max(right_blake, brake_2, park_lvr))
-	
-	
-
-	
---[[	
-	-- reset all axies
-	if get(have_pedals) == 1 then 
-		resetTimer = resetTimer + passed
-	else
-		resetTimer = 0
-	end
-	
-	if resetTimer > 5 then
-		for i = 0, 500 do
-			--print(get(axies_asgn[i+1]))
-			
-			set(axies_asgn[i+1], 0)
-			set(axies_inv[i+1], 0)
-		end
-		resetTimer = 0
-	end
---]]	
 	
 end
 
